@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAP/BER Fuzzer — GSM MAP Protocol BER Encoding Variations</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-root:#08080d;--bg-surface:#0d0f15;--bg-elevated:#13161e;--bg-overlay:#191d28;
+  --border-subtle:rgba(255,255,255,0.05);--border-default:rgba(255,255,255,0.09);--border-strong:rgba(255,255,255,0.16);
+  --text-primary:#dfe2e8;--text-secondary:#7d8494;--text-muted:#474d5c;
+  --critical:#ef4444;--critical-muted:rgba(239,68,68,0.12);
+  --warning:#e5a00d;--warning-muted:rgba(229,160,13,0.1);
+  --success:#22c55e;--success-muted:rgba(34,197,94,0.1);
+  --info:#3b82f6;--info-muted:rgba(59,130,246,0.1);
+  --accent:#7c6ef6;--accent-muted:rgba(124,110,246,0.12);--accent-hover:#9b8fff;
+  --font-mono:'JetBrains Mono',monospace;--font-sans:'IBM Plex Sans',system-ui,sans-serif;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg-root);color:var(--text-primary);font-family:var(--font-sans);font-size:13px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.14)}
+
+.app{display:grid;grid-template-rows:40px 1fr;height:100vh}
+
+/* ─── Top Bar ─── */
+.topbar{display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--bg-surface);border-bottom:1px solid var(--border-subtle)}
+.topbar-title{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--accent);letter-spacing:1px}
+.topbar-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:0.5px}
+.topbar-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+/* ─── Badge ─── */
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:2px;font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;line-height:1.4}
+.badge-accent{background:var(--accent-muted);color:var(--accent);border:1px solid rgba(124,110,246,0.2)}
+.badge-info{background:var(--info-muted);color:var(--info);border:1px solid rgba(59,130,246,0.18)}
+.badge-success{background:var(--success-muted);color:var(--success);border:1px solid rgba(34,197,94,0.18)}
+.badge-warning{background:var(--warning-muted);color:var(--warning);border:1px solid rgba(229,160,13,0.18)}
+.badge-critical{background:var(--critical-muted);color:var(--critical);border:1px solid rgba(239,68,68,0.18)}
+.badge-muted{background:rgba(255,255,255,0.04);color:var(--text-secondary);border:1px solid var(--border-subtle)}
+
+/* ─── Main Layout ─── */
+.main{display:grid;grid-template-columns:290px 1fr 320px;overflow:hidden}
+
+/* ─── Panel ─── */
+.panel{display:flex;flex-direction:column;overflow:hidden}
+.panel-left{background:var(--bg-surface);border-right:1px solid var(--border-subtle)}
+.panel-center{background:var(--bg-root)}
+.panel-right{background:var(--bg-surface);border-left:1px solid var(--border-subtle)}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid var(--border-subtle);font-family:var(--font-mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);flex-shrink:0;min-height:32px}
+.panel-body{flex:1;overflow-y:auto;padding:0;min-height:0}
+.panel-section{padding:10px 12px;flex-shrink:0}
+
+/* ─── Select / Input ─── */
+select,input[type="text"]{background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border-default);padding:5px 8px;border-radius:2px;font-family:var(--font-mono);font-size:11px;outline:none;width:100%;transition:border-color 120ms}
+select:focus,input[type="text"]:focus{border-color:var(--accent)}
+select option{background:var(--bg-overlay);color:var(--text-primary)}
+optgroup{background:var(--bg-overlay);color:var(--text-muted);font-family:var(--font-mono);font-size:10px}
+
+/* ─── Button ─── */
+.btn{background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border-default);padding:6px 14px;border-radius:2px;font-family:var(--font-mono);font-size:10px;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;transition:all 100ms;white-space:nowrap}
+.btn:hover{background:var(--bg-overlay);border-color:var(--border-strong)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-hover)}
+
+/* ─── Field List ─── */
+.field-item{padding:8px 10px;cursor:pointer;border-left:3px solid transparent;transition:all 80ms}
+.field-item:hover{background:var(--bg-elevated)}
+.field-item.active{background:var(--bg-elevated);border-left-color:var(--accent)}
+.field-name{font-family:var(--font-mono);font-size:12px;color:var(--text-primary)}
+.field-meta{display:flex;gap:5px;margin-top:4px}
+.field-desc{font-size:10px;color:var(--text-muted);margin-top:3px;line-height:1.4}
+
+/* ─── Hex Block ─── */
+.hex-block{font-family:var(--font-mono);font-size:10px;background:var(--bg-elevated);padding:8px 10px;border-radius:2px;word-break:break-all;line-height:1.9;max-height:140px;overflow-y:auto}
+.hex-tag{color:var(--accent)}
+.hex-len{color:var(--warning)}
+.hex-val{color:var(--success)}
+.hex-eoc{color:var(--critical)}
+
+/* ─── Results Table ─── */
+.results-header{display:flex;gap:10px;align-items:center;padding:7px 12px;background:var(--bg-surface);border-bottom:1px solid var(--border-subtle);flex-shrink:0;flex-wrap:wrap}
+.filter-group{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text-secondary)}
+.filter-group select{width:auto;font-size:10px;padding:3px 6px}
+
+.result-row{display:grid;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--border-subtle);cursor:pointer;border-left:3px solid transparent;font-size:11px;transition:background 60ms}
+.result-row:hover{background:var(--bg-elevated)}
+.result-row.active{background:var(--bg-elevated);border-left-color:var(--accent)}
+.result-hex{font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-size{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);text-align:right}
+
+.results-footer{display:flex;gap:8px;align-items:center;padding:7px 12px;border-top:1px solid var(--border-subtle);background:var(--bg-overlay);flex-shrink:0}
+
+.empty-state{padding:40px 20px;text-align:center;color:var(--text-muted);font-size:12px}
+.empty-state-title{font-family:var(--font-mono);font-size:13px;margin-bottom:8px;color:var(--text-secondary)}
+
+/* ─── Inspector ─── */
+.inspect-label{font-family:var(--font-mono);font-size:8px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:4px}
+.inspect-value{font-family:var(--font-mono);font-size:12px;color:var(--text-primary);margin-bottom:12px}
+.inspect-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle);border-radius:2px;overflow:hidden;margin-bottom:14px}
+.inspect-cell{background:var(--bg-elevated);padding:6px 8px}
+.inspect-cell-label{font-family:var(--font-mono);font-size:7px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
+.inspect-cell-value{font-family:var(--font-mono);font-size:11px;margin-top:2px}
+.hex-display{font-family:var(--font-mono);font-size:11px;background:var(--bg-elevated);padding:8px 10px;border-radius:2px;margin-bottom:12px;word-break:break-all;line-height:1.9}
+.bit-display{font-family:var(--font-mono);font-size:13px;letter-spacing:1px;line-height:1.8}
+.bit-class{color:var(--accent)}
+.bit-constr{color:var(--warning)}
+.bit-tagnum{color:var(--success)}
+.legend{display:flex;gap:12px;font-family:var(--font-mono);font-size:9px;color:var(--text-muted);margin-top:6px}
+.legend-dot{display:inline-block;width:8px;height:8px;border-radius:1px;margin-right:3px;vertical-align:middle}
+
+.checkbox-label{display:flex;align-items:center;gap:5px;cursor:pointer;font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary)}
+.checkbox-label input{accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// MAP PDU BER FUZZER ENGINE
+// ═══════════════════════════════════════════════════════════════════
+
+const BER = {
+  CLASS: { UNIVERSAL: 0x00, APPLICATION: 0x40, CONTEXT: 0x80, PRIVATE: 0xC0 },
+  CONSTRUCTED: 0x20,
+  TYPE: {
+    BOOLEAN:0x01,INTEGER:0x02,BIT_STRING:0x03,OCTET_STRING:0x04,
+    NULL:0x05,OID:0x06,ENUMERATED:0x0A,UTF8STRING:0x0C,
+    SEQUENCE:0x30,SET:0x31,PRINTABLESTRING:0x13,IA5STRING:0x16,
+  },
+};
+
+function encodeTag(tagClass, constructed, tagNumber, variation) {
+  const cBit = constructed ? 0x20 : 0x00;
+  if (variation === 'minimal') {
+    if (tagNumber < 31) return [tagClass | cBit | tagNumber];
+    const bytes = [tagClass | cBit | 0x1f];
+    const tb = []; let t = tagNumber;
+    tb.push(t & 0x7f); t >>= 7;
+    while (t > 0) { tb.push((t & 0x7f) | 0x80); t >>= 7; }
+    tb.reverse();
+    return [...bytes, ...tb];
+  }
+  if (variation === 'long-form-forced') {
+    const bytes = [tagClass | cBit | 0x1f];
+    const tb = []; let t = tagNumber;
+    tb.push(t & 0x7f); t >>= 7;
+    while (t > 0) { tb.push((t & 0x7f) | 0x80); t >>= 7; }
+    tb.reverse();
+    return [...bytes, ...tb];
+  }
+  if (variation === 'long-form-padded') {
+    const bytes = [tagClass | cBit | 0x1f];
+    const tb = []; let t = tagNumber;
+    tb.push(t & 0x7f); t >>= 7;
+    while (t > 0) { tb.push((t & 0x7f) | 0x80); t >>= 7; }
+    tb.reverse();
+    return [...bytes, 0x80, 0x80, ...tb];
+  }
+  return encodeTag(tagClass, constructed, tagNumber, 'minimal');
+}
+
+function encodeLength(length, variation) {
+  if (variation === 'minimal') {
+    if (length < 128) return [length];
+    const b = []; let l = length;
+    while (l > 0) { b.unshift(l & 0xff); l >>= 8; }
+    b.unshift(0x80 | b.length);
+    return b;
+  }
+  if (variation === 'indefinite') return [0x80];
+  if (variation === 'long-1') return [0x81, length & 0xff];
+  if (variation === 'long-2') return [0x82, (length >> 8) & 0xff, length & 0xff];
+  if (variation === 'long-3') return [0x83, (length >> 16) & 0xff, (length >> 8) & 0xff, length & 0xff];
+  if (variation === 'long-4') return [0x84, (length >> 24) & 0xff, (length >> 16) & 0xff, (length >> 8) & 0xff, length & 0xff];
+  if (variation === 'long-max-pad') return [0x84, 0x00, 0x00, (length >> 8) & 0xff, length & 0xff];
+  return encodeLength(length, 'minimal');
+}
+
+const EOC = [0x00, 0x00];
+
+const TAG_VARIATIONS = [
+  { id:'tag-minimal', label:'Minimal (DER)', desc:'Shortest legal tag encoding' },
+  { id:'tag-long-forced', label:'Long Form Forced', desc:'Long-form tag even for tag numbers < 31' },
+  { id:'tag-long-padded', label:'Long Form Padded', desc:'Long-form tag with leading 0x80 padding octets' },
+];
+const LENGTH_VARIATIONS = [
+  { id:'len-minimal', label:'Minimal (DER)', desc:'Shortest legal length encoding' },
+  { id:'len-indefinite', label:'Indefinite Length', desc:'0x80 + content + EOC (constructed only)' },
+  { id:'len-long-1', label:'Long-Form 1B', desc:'0x81 NN even for lengths < 128' },
+  { id:'len-long-2', label:'Long-Form 2B', desc:'0x82 NN NN' },
+  { id:'len-long-3', label:'Long-Form 3B', desc:'0x83 00 NN NN' },
+  { id:'len-long-4', label:'Long-Form 4B', desc:'0x84 00 00 NN NN' },
+  { id:'len-max-pad', label:'Max Padded', desc:'4-byte long form with leading zeros' },
+];
+const VALUE_VARIATIONS = [
+  { id:'val-normal', label:'Normal', desc:'Standard value encoding' },
+  { id:'val-constructed-prim', label:'Constructed Primitive', desc:'Encode primitive as constructed (segmented)' },
+  { id:'val-leading-zeros', label:'Leading Zeros (INT)', desc:'Pad integers with 0x00 bytes' },
+  { id:'val-negative-pad', label:'Negative Pad (INT)', desc:'Pad negative ints with 0xFF bytes' },
+  { id:'val-bitstring-unused', label:'Unused Bits (BIT STR)', desc:'Vary unused-bits count in BIT STRINGs' },
+  { id:'val-constructed-split-2', label:'Constructed Split ×2', desc:'Split OCTET/BIT STRING into 2 segments' },
+  { id:'val-constructed-split-n', label:'Constructed Split ×N', desc:'Split into byte-per-segment' },
+];
+
+const MAP_OPERATIONS = {
+  // ═══ CALL HANDLING ═══
+  sendRoutingInfo: {
+    name:'SendRoutingInfo (SRI)', opCode:22, cat:'Call Handling',
+    desc:'Query HLR for routing info to deliver SMS or set up call',
+    fields:[
+      { name:'msisdn', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870921', req:true, desc:'[0] ISDN-AddressString — Called party MSISDN' },
+      { name:'cug-CheckInfo', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[1] CUG-CheckInfo — CUG interlock + outgoing access' },
+      { name:'numberOfForwarding', tag:2, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'03', req:false, desc:'[2] INTEGER (1..5) — Forwarding counter' },
+      { name:'interrogationType', tag:3, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:true, desc:'[3] ENUMERATED — 0=basicCall, 1=forwarding' },
+      { name:'or-Interrogation', tag:4, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[4] NULL — OR interrogation indicator' },
+      { name:'or-Capability', tag:5, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'01', req:false, desc:'[5] INTEGER (1..127) — OR phase' },
+      { name:'gmsc-OrGsmSCF-Address', tag:6, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91446785431290', req:true, desc:'[6] ISDN-AddressString — GMSC or gsmSCF address' },
+      { name:'callReferenceNumber', tag:7, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'a1b2c3d4', req:false, desc:'[7] OCTET STRING (1..8) — Call reference' },
+      { name:'forwardingReason', tag:8, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[8] ENUMERATED — 0=notReachable, 1=busy, 2=noReply' },
+      { name:'basicServiceGroup', tag:9, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[9] Ext-BasicServiceCode — Bearer/teleservice' },
+      { name:'networkSignalInfo', tag:10, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[10] ExternalSignalInfo — ISUP/ISDN signalling' },
+      { name:'camelInfo', tag:11, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[11] CamelInfo — Supported CAMEL phases' },
+      { name:'suppressionOfAnnouncement', tag:12, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[12] NULL — Suppress in-band announcements' },
+      { name:'extensionContainer', tag:13, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[13] ExtensionContainer' },
+      { name:'alertingPattern', tag:14, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01', req:false, desc:'[14] AlertingPattern' },
+      { name:'ccbs-Call', tag:15, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[15] NULL — CCBS call indicator' },
+      { name:'supportedCCBS-Phase', tag:16, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'01', req:false, desc:'[16] INTEGER (1..127) — Supported CCBS phase' },
+      { name:'additionalSignalInfo', tag:17, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[17] Ext-ExternalSignalInfo' },
+      { name:'istSupportIndicator', tag:18, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[18] IST-SupportIndicator — 0=basicIST, 1=istCommandSupported' },
+      { name:'pre-pagingSupported', tag:19, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[19] NULL — Pre-paging support' },
+      { name:'callDiversionTreatmentIndicator', tag:20, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01', req:false, desc:'[20] OCTET STRING (1) — Diversion treatment' },
+      { name:'longFTN-Supported', tag:21, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[21] NULL — Long forwarded-to-number' },
+      { name:'suppress-VT-CSI', tag:22, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[22] NULL — Suppress VT-CSI' },
+      { name:'suppressIncomingCallBarring', tag:23, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[23] NULL — Suppress incoming call barring' },
+      { name:'gsmSCF-InitiatedCall', tag:24, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[24] NULL — gsmSCF initiated call' },
+      { name:'basicServiceGroup2', tag:25, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[25] Ext-BasicServiceCode — Second service' },
+      { name:'networkSignalInfo2', tag:26, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[26] ExternalSignalInfo — Second network signal' },
+      { name:'suppressMTSS', tag:27, tagClass:BER.CLASS.CONTEXT, type:'BIT_STRING', defaultHex:'0600', req:false, desc:'[27] BIT STRING — suppressCUG(0), suppressCCBS(1)' },
+      { name:'mtRoamingRetrySupported', tag:28, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[28] NULL — MT roaming retry' },
+      { name:'callPriority', tag:29, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'00', req:false, desc:'[29] EMLPP-Priority (0..15)' },
+    ],
+  },
+  // ═══ SMS ═══
+  sendRoutingInfoForSM: {
+    name:'SendRoutingInfoForSM (SRI-SM)', opCode:45, cat:'SMS',
+    desc:'SMS-GMSC queries HLR for routing info to deliver SMS',
+    fields:[
+      { name:'msisdn', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870921', req:true, desc:'[0] ISDN-AddressString — Destination MSISDN' },
+      { name:'sm-RP-PRI', tag:1, tagClass:BER.CLASS.CONTEXT, type:'BOOLEAN', defaultHex:'ff', req:true, desc:'[1] BOOLEAN — SM-RP priority (TRUE=higher)' },
+      { name:'serviceCentreAddress', tag:2, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870950', req:true, desc:'[2] AddressString — SMSC address' },
+      { name:'extensionContainer', tag:6, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[6] ExtensionContainer' },
+      { name:'gprsSupportIndicator', tag:7, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[7] NULL — SMS-GMSC supports GPRS' },
+      { name:'sm-RP-MTI', tag:8, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'00', req:false, desc:'[8] INTEGER (0..10) — 0=SMS-Deliver, 1=StatusReport' },
+      { name:'sm-RP-SMEA', tag:9, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'0791214365870950', req:false, desc:'[9] OCTET STRING (1..12) — SM-RP originating address' },
+      { name:'sm-deliveryNotIntended', tag:10, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[10] ENUMERATED — 0=onlyIMSI, 1=onlyMCC-MNC' },
+      { name:'ip-sm-gwGuidanceIndicator', tag:11, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[11] NULL — IP-SM-GW guidance' },
+      { name:'imsi', tag:12, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'082143658709f1', req:false, desc:'[12] IMSI — Target IMSI if known' },
+    ],
+  },
+  moForwardSM: {
+    name:'MO-ForwardSM', opCode:46, cat:'SMS',
+    desc:'MSC/SGSN forwards mobile-originated SMS to SMSC',
+    fields:[
+      { name:'sm-RP-DA', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:true, desc:'SM-RP-DA — Destination address (SMSC)' },
+      { name:'sm-RP-OA', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:true, desc:'SM-RP-OA — Originating address (MS)' },
+      { name:'sm-RP-UI', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'00010203040506070809', req:true, desc:'SignalInfo — SM-RP user information (SMS-SUBMIT TPDU)' },
+      { name:'extensionContainer', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:false, desc:'ExtensionContainer' },
+      { name:'imsi', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'082143658709f1', req:false, desc:'IMSI' },
+    ],
+  },
+  mtForwardSM: {
+    name:'MT-ForwardSM', opCode:44, cat:'SMS',
+    desc:'SMSC forwards mobile-terminated SMS to serving MSC/SGSN',
+    fields:[
+      { name:'sm-RP-DA', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:true, desc:'SM-RP-DA — Destination address (IMSI)' },
+      { name:'sm-RP-OA', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:true, desc:'SM-RP-OA — Originating address (SMSC)' },
+      { name:'sm-RP-UI', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'00010203040506070809', req:true, desc:'SignalInfo — SM-RP user information (SMS-DELIVER TPDU)' },
+      { name:'moreMessagesToSend', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'NULL', berTag:BER.TYPE.NULL, defaultHex:'', req:false, desc:'NULL — More messages to send' },
+      { name:'extensionContainer', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:false, desc:'ExtensionContainer' },
+      { name:'smDeliveryTimer', tag:0, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'0e10', req:false, desc:'[0] SM-DeliveryTimerValue' },
+      { name:'smDeliveryStartTime', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'04010101', req:false, desc:'[1] Time' },
+      { name:'smsOverIP-OnlyIndicator', tag:0, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[0] NULL — SMS over IP only' },
+      { name:'correlationID', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[1] CorrelationID' },
+    ],
+  },
+  // ═══ LOCATION REGISTRATION ═══
+  updateLocation: {
+    name:'UpdateLocation (UL)', opCode:2, cat:'Location',
+    desc:'VLR informs HLR of subscriber location update',
+    fields:[
+      { name:'imsi', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'082143658709f1', req:true, desc:'IMSI (BCD encoded)' },
+      { name:'msc-Number', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870900', req:true, desc:'[1] ISDN-AddressString — MSC number' },
+      { name:'vlr-Number', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870901', req:true, desc:'[0] ISDN-AddressString — VLR number' },
+      { name:'lmsi', tag:10, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'deadbeef', req:false, desc:'[10] LMSI — Local MSI (4 bytes)' },
+      { name:'extensionContainer', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] ExtensionContainer' },
+      { name:'vlr-Capability', tag:6, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[6] VLR-Capability — Supported features' },
+      { name:'informPreviousNetworkEntity', tag:11, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[11] NULL — Inform previous VLR' },
+      { name:'cs-LCS-NotSupportedByUE', tag:12, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[12] NULL — CS-LCS not supported' },
+      { name:'v-gmlc-Address', tag:2, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'c0a80101', req:false, desc:'[2] GSN-Address — V-GMLC IP address' },
+      { name:'add-info', tag:13, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[13] ADD-Info — IMEISV' },
+      { name:'pagingArea', tag:14, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[14] PagingArea — Location area list' },
+      { name:'skipSubscriberDataUpdate', tag:15, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[15] NULL — Skip subscriber data update' },
+      { name:'restorationIndicator', tag:16, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[16] NULL — Restoration indicator' },
+    ],
+  },
+  cancelLocation: {
+    name:'CancelLocation (CL)', opCode:3, cat:'Location',
+    desc:'HLR tells previous VLR to delete subscriber data',
+    fields:[
+      { name:'identity', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:true, desc:'Identity — IMSI or IMSI-with-LMSI' },
+      { name:'cancellationType', tag:0, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[0] ENUMERATED — 0=updateProcedure, 1=subscriptionWithdraw, 2=initialAttachProcedure' },
+      { name:'extensionContainer', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[1] ExtensionContainer' },
+      { name:'typeOfUpdate', tag:2, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[2] ENUMERATED — 0=sgsn-change, 1=mme-change' },
+      { name:'mtrf-SupportedAndAuthorized', tag:3, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[3] NULL' },
+      { name:'mtrf-SupportedAndNotAuthorized', tag:4, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[4] NULL' },
+      { name:'newMSC-Number', tag:5, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870902', req:false, desc:'[5] ISDN-AddressString — New MSC address' },
+      { name:'newVLR-Number', tag:6, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870903', req:false, desc:'[6] ISDN-AddressString — New VLR address' },
+      { name:'new-lmsi', tag:7, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01020304', req:false, desc:'[7] LMSI — New LMSI at new VLR' },
+    ],
+  },
+  purgeMS: {
+    name:'PurgeMS', opCode:67, cat:'Location',
+    desc:'VLR/SGSN asks HLR to purge subscriber record',
+    fields:[
+      { name:'imsi', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'082143658709f1', req:true, desc:'IMSI' },
+      { name:'vlr-Number', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870901', req:false, desc:'[0] ISDN-AddressString — VLR number' },
+      { name:'sgsn-Number', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870904', req:false, desc:'[1] ISDN-AddressString — SGSN number' },
+      { name:'extensionContainer', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] ExtensionContainer' },
+    ],
+  },
+  // ═══ AUTHENTICATION ═══
+  sendAuthenticationInfo: {
+    name:'SendAuthInfo (SAI)', opCode:56, cat:'Auth',
+    desc:'VLR requests auth vectors from HLR/AuC',
+    fields:[
+      { name:'imsi', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'082143658709f1', req:true, desc:'[0] IMSI' },
+      { name:'numberOfRequestedVectors', tag:11, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'05', req:false, desc:'[11] INTEGER — Number of auth vectors (1..5)' },
+      { name:'segmentationProhibited', tag:13, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[13] NULL — Prohibit segmentation' },
+      { name:'immediateResponsePreferred', tag:12, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[12] NULL — Prefer immediate response' },
+      { name:'re-synchronisationInfo', tag:14, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[14] Re-synchronisationInfo — AUTS + RAND' },
+      { name:'extensionContainer', tag:15, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[15] ExtensionContainer' },
+      { name:'requestingNodeType', tag:16, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[16] ENUMERATED — 0=vlr, 1=sgsn, 2=s-cscf, 3=bsf, 4=gan-aaa, 5=wlan-aaa, 6=mme, 7=mme-sgsn' },
+      { name:'requestingPLMN-Id', tag:17, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'02f810', req:false, desc:'[17] PLMN-Id — 3 bytes MCC+MNC' },
+      { name:'numberOfRequestedAdditionalVectors', tag:18, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'05', req:false, desc:'[18] INTEGER — Additional vectors count' },
+      { name:'additionalVectorsAreForEPS', tag:19, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[19] NULL — Vectors for EPS use' },
+    ],
+  },
+  authenticationFailureReport: {
+    name:'AuthFailureReport (AFR)', opCode:15, cat:'Auth',
+    desc:'VLR/SGSN reports authentication failure to HLR',
+    fields:[
+      { name:'imsi', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'082143658709f1', req:true, desc:'IMSI' },
+      { name:'failureCause', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'ENUMERATED', berTag:BER.TYPE.ENUMERATED, defaultHex:'00', req:true, desc:'ENUMERATED — 0=wrongNetwork, 1=wrongKey' },
+      { name:'extensionContainer', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:false, desc:'ExtensionContainer' },
+      { name:'re-attempt', tag:0, tagClass:BER.CLASS.CONTEXT, type:'BOOLEAN', defaultHex:'ff', req:false, desc:'[0] BOOLEAN — Re-attempt allowed' },
+      { name:'accessType', tag:1, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[1] ENUMERATED — 0=call, 1=emergencyCall, 2=locationUpdating' },
+      { name:'rand', tag:2, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'000102030405060708090a0b0c0d0e0f', req:false, desc:'[2] RAND — 16 bytes random challenge' },
+      { name:'vlr-Number', tag:3, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870901', req:false, desc:'[3] ISDN-AddressString — VLR number' },
+      { name:'sgsn-Number', tag:4, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870904', req:false, desc:'[4] ISDN-AddressString — SGSN number' },
+    ],
+  },
+  // ═══ EQUIPMENT MANAGEMENT ═══
+  checkIMEI: {
+    name:'CheckIMEI', opCode:43, cat:'Equipment',
+    desc:'MSC/VLR checks IMEI against EIR blacklist/greylist',
+    fields:[
+      { name:'imei', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'53208231104302f0', req:true, desc:'IMEI — Equipment identity (BCD, 15 digits)' },
+      { name:'requestedEquipmentInfo', tag:0, tagClass:BER.CLASS.CONTEXT, type:'BIT_STRING', defaultHex:'0600', req:false, desc:'[0] BIT STRING — equipmentStatus(0), bmuef(1)' },
+      { name:'extensionContainer', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[1] ExtensionContainer' },
+    ],
+  },
+  // ═══ SUBSCRIBER INFO ENQUIRY ═══
+  provideSubscriberInfo: {
+    name:'ProvideSubscriberInfo (PSI)', opCode:70, cat:'Subscriber Info',
+    desc:'Request current subscriber location/state from VLR/SGSN',
+    fields:[
+      { name:'imsi', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'082143658709f1', req:true, desc:'[0] IMSI' },
+      { name:'lmsi', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01020304', req:false, desc:'[1] LMSI — Local MSI (4 bytes)' },
+      { name:'requestedInfo', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:true, desc:'[2] RequestedInfo — What info to return (location, subscriber state, IMEI, etc.)' },
+      { name:'extensionContainer', tag:3, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[3] ExtensionContainer' },
+      { name:'callPriority', tag:4, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'00', req:false, desc:'[4] EMLPP-Priority' },
+    ],
+  },
+  anyTimeInterrogation: {
+    name:'AnyTimeInterrogation (ATI)', opCode:71, cat:'Subscriber Info',
+    desc:'Query subscriber info from HLR — location, state, IMEI',
+    fields:[
+      { name:'subscriberIdentity', tag:0, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:true, desc:'[0] SubscriberIdentity — IMSI or MSISDN (CHOICE)' },
+      { name:'requestedInfo', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:true, desc:'[1] RequestedInfo — locationInformation, subscriberState, currentLocation, requestedDomain, imei, ms-classmark, mnpRequestedInfo' },
+      { name:'gsmSCF-Address', tag:3, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870999', req:true, desc:'[3] ISDN-AddressString — gsmSCF address' },
+      { name:'extensionContainer', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] ExtensionContainer' },
+    ],
+  },
+  anyTimeModification: {
+    name:'AnyTimeModification (ATM)', opCode:65, cat:'Subscriber Info',
+    desc:'Modify subscriber data in HLR from gsmSCF',
+    fields:[
+      { name:'subscriberIdentity', tag:0, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:true, desc:'[0] SubscriberIdentity — IMSI or MSISDN' },
+      { name:'gsmSCF-Address', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870999', req:true, desc:'[1] ISDN-AddressString — gsmSCF address' },
+      { name:'modificationRequestFor-CF-Info', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] ModificationRequestFor-CF-Info' },
+      { name:'modificationRequestFor-CB-Info', tag:3, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[3] ModificationRequestFor-CB-Info' },
+      { name:'modificationRequestFor-CSI', tag:4, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[4] ModificationRequestFor-CSI' },
+      { name:'extensionContainer', tag:5, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[5] ExtensionContainer' },
+      { name:'longFTN-Supported', tag:6, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[6] NULL — Long forwarded-to-number supported' },
+      { name:'modificationRequestFor-ODB-data', tag:7, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[7] ModificationRequestFor-ODB-data' },
+      { name:'modificationRequestFor-IP-SM-GW-Data', tag:8, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[8] ModificationRequestFor-IP-SM-GW-Data' },
+    ],
+  },
+  // ═══ SUBSCRIBER DATA MANAGEMENT ═══
+  insertSubscriberData: {
+    name:'InsertSubscriberData (ISD)', opCode:7, cat:'Subscriber Mgmt',
+    desc:'HLR pushes subscriber profile to VLR/SGSN',
+    fields:[
+      { name:'imsi', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'082143658709f1', req:false, desc:'[0] IMSI' },
+      { name:'msisdn', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870921', req:false, desc:'[1] ISDN-AddressString — MSISDN' },
+      { name:'category', tag:2, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'0a', req:false, desc:'[2] Category — Subscriber category' },
+      { name:'subscriberStatus', tag:3, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[3] ENUMERATED — 0=serviceGranted, 1=operatorDetermBarring' },
+      { name:'bearerServiceList', tag:4, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[4] BearerServiceList' },
+      { name:'teleserviceList', tag:6, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[6] TeleserviceList' },
+      { name:'provisionedSS', tag:7, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[7] Ext-SS-InfoList — Provisioned SS' },
+      { name:'odb-Data', tag:8, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[8] ODB-Data — Operator Determined Barring' },
+      { name:'roamingRestrictionDueToUnsupportedFeature', tag:9, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[9] NULL — Roaming restriction' },
+      { name:'regionalSubscriptionData', tag:10, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[10] ZoneCodeList' },
+      { name:'vbsSubscriptionData', tag:11, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[11] VBSDataList' },
+      { name:'vgcsSubscriptionData', tag:12, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[12] VGCSDataList' },
+      { name:'vlrCamelSubscriptionInfo', tag:13, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[13] VlrCamelSubscriptionInfo' },
+      { name:'extensionContainer', tag:14, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[14] ExtensionContainer' },
+      { name:'naea-PreferredCI', tag:15, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[15] NAEA-PreferredCI' },
+      { name:'gprsSubscriptionData', tag:16, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[16] GPRSSubscriptionData' },
+      { name:'roamingRestrictedInSgsnDueToUnsupportedFeature', tag:23, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[23] NULL' },
+      { name:'networkAccessMode', tag:24, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[24] ENUMERATED — 0=packetAndCircuit, 1=onlyCircuit, 2=onlyPacket' },
+      { name:'lsaInformation', tag:25, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[25] LSAInformation' },
+      { name:'lmu-Indicator', tag:21, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[21] NULL — LMU indicator' },
+      { name:'lcsInformation', tag:22, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[22] LCSInformation' },
+      { name:'istAlertTimer', tag:26, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'001e', req:false, desc:'[26] IST-AlertTimerValue — Minutes' },
+      { name:'superChargerSupportedInHLR', tag:27, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'00', req:false, desc:'[27] AgeIndicator' },
+      { name:'mc-SS-Info', tag:28, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[28] MC-SS-Info' },
+      { name:'cs-AllocationRetentionPriority', tag:29, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01', req:false, desc:'[29] CS-AllocationRetentionPriority' },
+    ],
+  },
+  deleteSubscriberData: {
+    name:'DeleteSubscriberData (DSD)', opCode:8, cat:'Subscriber Mgmt',
+    desc:'HLR deletes subscriber data from VLR/SGSN',
+    fields:[
+      { name:'imsi', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'082143658709f1', req:true, desc:'[0] IMSI' },
+      { name:'basicServiceList', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[1] BasicServiceList — Services to delete' },
+      { name:'ss-List', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] SS-List — SS codes to delete' },
+      { name:'roamingRestrictionDueToUnsupportedFeature', tag:4, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[4] NULL' },
+      { name:'regionalSubscriptionIdentifier', tag:5, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'0001', req:false, desc:'[5] ZoneCode' },
+      { name:'vbsGroupIndication', tag:7, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[7] NULL' },
+      { name:'vgcsGroupIndication', tag:8, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[8] NULL' },
+      { name:'camelSubscriptionInfoWithdraw', tag:9, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[9] NULL — Withdraw CAMEL info' },
+      { name:'extensionContainer', tag:6, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[6] ExtensionContainer' },
+      { name:'gprsSubscriptionDataWithdraw', tag:10, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[10] GPRSSubscriptionDataWithdraw' },
+      { name:'roamingRestrictedInSgsnDueToUnsupportedFeature', tag:11, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[11] NULL' },
+      { name:'lsaInformationWithdraw', tag:12, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[12] LSAInformationWithdraw' },
+      { name:'gmlc-ListWithdraw', tag:13, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[13] NULL' },
+      { name:'istInformationWithdraw', tag:14, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[14] NULL' },
+    ],
+  },
+  // ═══ USSD ═══
+  processUnstructuredSS: {
+    name:'ProcessUnstructuredSS-Request (USSD)', opCode:59, cat:'USSD',
+    desc:'MS sends USSD request string to HLR/gsmSCF',
+    fields:[
+      { name:'ussd-DataCodingScheme', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'0f', req:true, desc:'USSD-DataCodingScheme — CBS data coding (0x0F = GSM default)' },
+      { name:'ussd-String', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'aa180c3602', req:true, desc:'USSD-String — GSM 7-bit encoded USSD string (e.g. *100#)' },
+      { name:'alertingPattern', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01', req:false, desc:'[0] AlertingPattern' },
+      { name:'msisdn', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870921', req:false, desc:'[1] ISDN-AddressString — MSISDN' },
+      { name:'extensionContainer', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] ExtensionContainer' },
+    ],
+  },
+  unstructuredSS_Request: {
+    name:'UnstructuredSS-Request (NW-Init USSD)', opCode:60, cat:'USSD',
+    desc:'Network-initiated USSD request to MS',
+    fields:[
+      { name:'ussd-DataCodingScheme', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'0f', req:true, desc:'USSD-DataCodingScheme' },
+      { name:'ussd-String', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'c834', req:true, desc:'USSD-String — GSM 7-bit encoded' },
+      { name:'alertingPattern', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01', req:false, desc:'[0] AlertingPattern' },
+      { name:'msisdn', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870921', req:false, desc:'[1] ISDN-AddressString' },
+      { name:'extensionContainer', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] ExtensionContainer' },
+    ],
+  },
+  unstructuredSS_Notify: {
+    name:'UnstructuredSS-Notify', opCode:61, cat:'USSD',
+    desc:'Network sends USSD notification to MS (no response expected)',
+    fields:[
+      { name:'ussd-DataCodingScheme', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'0f', req:true, desc:'USSD-DataCodingScheme' },
+      { name:'ussd-String', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'c834', req:true, desc:'USSD-String' },
+      { name:'alertingPattern', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01', req:false, desc:'[0] AlertingPattern' },
+      { name:'msisdn', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870921', req:false, desc:'[1] ISDN-AddressString' },
+      { name:'extensionContainer', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[2] ExtensionContainer' },
+    ],
+  },
+  // ═══ MISCELLANEOUS ═══
+  reset: {
+    name:'Reset', opCode:37, cat:'Misc',
+    desc:'HLR sends reset to VLR after HLR restart',
+    fields:[
+      { name:'hlr-Number', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'91214365870905', req:true, desc:'ISDN-AddressString — HLR number' },
+      { name:'hlr-List', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'SEQUENCE', berTag:BER.TYPE.SEQUENCE, defaultHex:'', req:false, desc:'HLR-List — List of HLR IDs' },
+    ],
+  },
+  sendIMSI: {
+    name:'SendIMSI', opCode:58, cat:'Misc',
+    desc:'Request IMSI for a given MSISDN',
+    fields:[
+      { name:'msisdn', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'91214365870921', req:true, desc:'ISDN-AddressString — MSISDN to look up' },
+    ],
+  },
+  restoreData: {
+    name:'RestoreData', opCode:57, cat:'Misc',
+    desc:'VLR requests subscriber data restoration from HLR',
+    fields:[
+      { name:'imsi', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'082143658709f1', req:true, desc:'IMSI' },
+      { name:'lmsi', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01020304', req:false, desc:'[0] LMSI' },
+      { name:'extensionContainer', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[1] ExtensionContainer' },
+      { name:'vlr-Capability', tag:6, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[6] VLR-Capability' },
+      { name:'restorationIndicator', tag:7, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[7] NULL — Restoration indicator' },
+    ],
+  },
+  provideRoamingNumber: {
+    name:'ProvideRoamingNumber (PRN)', opCode:4, cat:'Call Handling',
+    desc:'GMSC requests roaming number from VLR for call delivery',
+    fields:[
+      { name:'imsi', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'082143658709f1', req:true, desc:'[0] IMSI' },
+      { name:'msc-Number', tag:1, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870900', req:true, desc:'[1] ISDN-AddressString — MSC number' },
+      { name:'msisdn', tag:2, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870921', req:false, desc:'[2] ISDN-AddressString — MSISDN' },
+      { name:'lmsi', tag:4, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01020304', req:false, desc:'[4] LMSI' },
+      { name:'gsm-BearerCapability', tag:5, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[5] ExternalSignalInfo' },
+      { name:'networkSignalInfo', tag:6, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[6] ExternalSignalInfo' },
+      { name:'suppressionOfAnnouncement', tag:7, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[7] NULL' },
+      { name:'gmsc-Address', tag:8, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91446785431290', req:false, desc:'[8] ISDN-AddressString — GMSC address' },
+      { name:'callReferenceNumber', tag:9, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'a1b2c3d4', req:false, desc:'[9] CallReferenceNumber' },
+      { name:'or-Interrogation', tag:10, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[10] NULL' },
+      { name:'extensionContainer', tag:11, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[11] ExtensionContainer' },
+      { name:'alertingPattern', tag:12, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'01', req:false, desc:'[12] AlertingPattern' },
+      { name:'ccbs-Call', tag:13, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[13] NULL — CCBS call' },
+      { name:'supportedCamelPhasesInInterrogatingNode', tag:15, tagClass:BER.CLASS.CONTEXT, type:'BIT_STRING', defaultHex:'0303', req:false, desc:'[15] SupportedCamelPhases' },
+      { name:'orNotSupportedInGMSC', tag:16, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[16] NULL' },
+      { name:'pre-pagingSupported', tag:17, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[17] NULL' },
+      { name:'longFTN-Supported', tag:18, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[18] NULL' },
+      { name:'suppress-VT-CSI', tag:19, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[19] NULL' },
+      { name:'pagingArea', tag:22, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[22] PagingArea' },
+      { name:'callPriority', tag:23, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'00', req:false, desc:'[23] EMLPP-Priority' },
+      { name:'mtrf-Indicator', tag:24, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[24] NULL' },
+      { name:'oldMSC-Number', tag:25, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'91214365870906', req:false, desc:'[25] ISDN-AddressString — Old MSC number' },
+    ],
+  },
+  reportSMDeliveryStatus: {
+    name:'ReportSM-DeliveryStatus', opCode:47, cat:'SMS',
+    desc:'MSC/SGSN reports SMS delivery outcome to HLR',
+    fields:[
+      { name:'msisdn', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'91214365870921', req:true, desc:'ISDN-AddressString — MSISDN' },
+      { name:'serviceCentreAddress', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'OCTET_STRING', berTag:BER.TYPE.OCTET_STRING, defaultHex:'91214365870950', req:true, desc:'AddressString — SMSC address' },
+      { name:'sm-DeliveryOutcome', tag:-1, tagClass:BER.CLASS.UNIVERSAL, type:'ENUMERATED', berTag:BER.TYPE.ENUMERATED, defaultHex:'00', req:true, desc:'ENUMERATED — 0=memoryCapExceeded, 1=absentSubscriber, 2=successfulTransfer' },
+      { name:'absentSubscriberDiagnosticSM', tag:0, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'00', req:false, desc:'[0] INTEGER — Absent subscriber diagnostic' },
+      { name:'extensionContainer', tag:1, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', req:false, desc:'[1] ExtensionContainer' },
+      { name:'gprsSupportIndicator', tag:2, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[2] NULL — GPRS support' },
+      { name:'deliveryOutcomeIndicator', tag:3, tagClass:BER.CLASS.CONTEXT, type:'NULL', defaultHex:'', req:false, desc:'[3] NULL — Delivery outcome indicator' },
+      { name:'additionalSM-DeliveryOutcome', tag:4, tagClass:BER.CLASS.CONTEXT, type:'ENUMERATED', defaultHex:'00', req:false, desc:'[4] ENUMERATED — Additional delivery outcome' },
+      { name:'additionalAbsentSubscriberDiagnosticSM', tag:5, tagClass:BER.CLASS.CONTEXT, type:'INTEGER', defaultHex:'00', req:false, desc:'[5] INTEGER — Additional absent sub diagnostic' },
+    ],
+  },
+};
+
+function hexToBytes(hex) {
+  if (!hex || !hex.length) return [];
+  const c = hex.replace(/\s/g,''); const b = [];
+  for (let i = 0; i < c.length; i += 2) b.push(parseInt(c.substr(i,2),16));
+  return b;
+}
+function bytesToHex(b) { return b.map(x => x.toString(16).padStart(2,'0')).join(''); }
+function formatHex(b) { return b.map(x => x.toString(16).padStart(2,'0').toUpperCase()).join(' '); }
+
+// ─── TBCD / BCD Encoding for MSISDN, IMSI, Addresses ──────────
+
+// MSISDN/Address BCD: first byte is TON/NPI, rest is TBCD-swapped digits
+// E.164 number like +12345678901 → TON/NPI 0x91 + TBCD of 12345678901
+// IMSI: pure TBCD, no TON/NPI prefix, first nibble is length indicator in some variants
+
+function msisdnToHex(input) {
+  // Accept: +12345678901, 12345678901, 0044... etc
+  let digits = input.replace(/[\s\-\(\)]/g, '');
+  let tonNpi = 0x81; // unknown numbering, ISDN
+  if (digits.startsWith('+')) {
+    tonNpi = 0x91; // international, ISDN
+    digits = digits.slice(1);
+  } else if (/^00/.test(digits)) {
+    tonNpi = 0x91;
+    digits = digits.slice(2);
+  }
+  if (!/^\d+$/.test(digits)) return null;
+  // TBCD encode the digits
+  const tbcd = tbcdEncode(digits);
+  return bytesToHex([tonNpi, ...tbcd]);
+}
+
+function imsiToHex(input) {
+  // IMSI is 15 digits max, encoded as TBCD with first byte containing length
+  let digits = input.replace(/[\s\-]/g, '');
+  if (!/^\d+$/.test(digits) || digits.length > 15) return null;
+  // First byte: low nibble = first digit, high nibble = (length << 4 | odd flag stuff)
+  // Standard: byte 0 = (digit1 << 4) | length_of_IMSI_in_bytes_incl_this_one
+  // Actually in MAP: IMSI is just plain TBCD with first byte = length indicator
+  // Most common: 08 21 43 65 87 09 f1 for 214365870901
+  // Byte 0: number of following bytes | parity
+  const parity = digits.length % 2;
+  const firstByte = ((digits.length & 0x0f) << 4) | (parity ? 0x08 : 0x00) | 0x00;
+  // Actually, simplest correct encoding:
+  // First nibble of byte0 = first digit of IMSI
+  // The "length" byte is actually the first digit + type info
+  // Let's use the standard 3GPP encoding:
+  // Byte 0: bits 3-0 = identity type (001 for IMSI), bit 3 = odd/even, bits 7-4 = first digit
+  const identType = 0x01; // IMSI
+  const oddEven = (digits.length % 2 === 1) ? 0x08 : 0x00;
+  const byte0 = (parseInt(digits[0]) << 4) | oddEven | identType;
+  // Remaining digits TBCD-encoded in pairs (swapped nibbles)
+  const remaining = digits.slice(1);
+  const tbcd = tbcdEncode(remaining);
+  return bytesToHex([byte0, ...tbcd]);
+}
+
+function tbcdEncode(digits) {
+  const bytes = [];
+  for (let i = 0; i < digits.length; i += 2) {
+    const lo = parseInt(digits[i]);
+    const hi = (i + 1 < digits.length) ? parseInt(digits[i + 1]) : 0x0f;
+    bytes.push((hi << 4) | lo);
+  }
+  return bytes;
+}
+
+function hexToMsisdn(hex) {
+  if (!hex || hex.length < 4) return null;
+  try {
+    const bytes = hexToBytes(hex);
+    if (bytes.length < 2) return null;
+    const tonNpi = bytes[0];
+    const isInternational = (tonNpi & 0x70) === 0x10; // TON = international
+    let digits = '';
+    for (let i = 1; i < bytes.length; i++) {
+      const lo = bytes[i] & 0x0f;
+      const hi = (bytes[i] >> 4) & 0x0f;
+      if (lo <= 9) digits += lo;
+      if (hi <= 9) digits += hi;
+    }
+    return (isInternational ? '+' : '') + digits;
+  } catch(e) { return null; }
+}
+
+function hexToImsi(hex) {
+  if (!hex || hex.length < 4) return null;
+  try {
+    const bytes = hexToBytes(hex);
+    if (bytes.length < 2) return null;
+    let digits = '';
+    // First digit is high nibble of byte 0
+    const firstDigit = (bytes[0] >> 4) & 0x0f;
+    if (firstDigit <= 9) digits += firstDigit;
+    // Remaining bytes are TBCD
+    for (let i = 1; i < bytes.length; i++) {
+      const lo = bytes[i] & 0x0f;
+      const hi = (bytes[i] >> 4) & 0x0f;
+      if (lo <= 9) digits += lo;
+      if (hi <= 9) digits += hi;
+    }
+    return digits;
+  } catch(e) { return null; }
+}
+
+// IMEI: 15 digits, pure TBCD encoding (nibble-swapped pairs, 0xF pad if odd)
+function imeiToHex(input) {
+  let digits = input.replace(/[\s\-\/]/g, '');
+  if (!/^\d+$/.test(digits) || digits.length < 14 || digits.length > 16) return null;
+  return bytesToHex(tbcdEncode(digits));
+}
+
+function hexToImei(hex) {
+  if (!hex || hex.length < 4) return null;
+  try {
+    const bytes = hexToBytes(hex);
+    let digits = '';
+    for (let i = 0; i < bytes.length; i++) {
+      const lo = bytes[i] & 0x0f;
+      const hi = (bytes[i] >> 4) & 0x0f;
+      if (lo <= 9) digits += lo;
+      if (hi <= 9) digits += hi;
+    }
+    return digits;
+  } catch(e) { return null; }
+}
+
+// ─── IPv4 GSN-Address: 4 bytes raw ↔ dotted decimal ──────────
+
+function ipv4ToHex(input) {
+  const parts = input.trim().split('.');
+  if (parts.length !== 4) return null;
+  const bytes = parts.map(p => parseInt(p, 10));
+  if (bytes.some(b => isNaN(b) || b < 0 || b > 255)) return null;
+  return bytesToHex(bytes);
+}
+
+function hexToIpv4(hex) {
+  if (!hex || hex.length !== 8) return null;
+  try {
+    const bytes = hexToBytes(hex);
+    if (bytes.length !== 4) return null;
+    return bytes.join('.');
+  } catch(e) { return null; }
+}
+
+// ─── Global Title: E.164 digits → TBCD (no TON/NPI) ─────────
+// Used at SCCP layer. GT type 0100 (international) is just TBCD-encoded digits.
+// Different from MSISDN: no TON/NPI prefix byte.
+// E.g., +441234567890 → TBCD of 441234567890 → 44 21 43 56 87 09
+
+function gtToHex(input) {
+  let digits = input.replace(/[\s\-\(\)\+]/g, '');
+  if (!/^\d+$/.test(digits) || digits.length < 1 || digits.length > 30) return null;
+  return bytesToHex(tbcdEncode(digits));
+}
+
+function hexToGt(hex) {
+  if (!hex || hex.length < 2) return null;
+  try {
+    const bytes = hexToBytes(hex);
+    let digits = '';
+    for (let i = 0; i < bytes.length; i++) {
+      const lo = bytes[i] & 0x0f;
+      const hi = (bytes[i] >> 4) & 0x0f;
+      if (lo <= 9) digits += lo;
+      if (hi <= 9) digits += hi;
+    }
+    return digits;
+  } catch(e) { return null; }
+}
+
+// ─── PLMN-Id: 3 bytes BCD → MCC-MNC string ──────────────────
+// Encoding: byte0 = MCC2|MCC1, byte1 = MNC3|MCC3, byte2 = MNC2|MNC1
+// Example: MCC=234, MNC=15 → 32 F4 51 → hex "32f451"
+// 2-digit MNC: MNC3 = 0xF (filler)
+
+function plmnToHex(input) {
+  // Accept "234-15", "23415", "234/15", "234 15"
+  let clean = input.replace(/[\s\/\-]+/g, '');
+  let mcc, mnc;
+  if (clean.length === 5) { mcc = clean.slice(0,3); mnc = clean.slice(3,5); }
+  else if (clean.length === 6) { mcc = clean.slice(0,3); mnc = clean.slice(3,6); }
+  else {
+    // Try split format
+    const parts = input.trim().split(/[\s\/\-]+/);
+    if (parts.length === 2 && /^\d{3}$/.test(parts[0]) && /^\d{2,3}$/.test(parts[1])) {
+      mcc = parts[0]; mnc = parts[1];
+    } else return null;
+  }
+  if (!/^\d{3}$/.test(mcc) || !/^\d{2,3}$/.test(mnc)) return null;
+  const m1 = parseInt(mcc[0]), m2 = parseInt(mcc[1]), m3 = parseInt(mcc[2]);
+  let n1, n2, n3;
+  if (mnc.length === 2) { n1 = parseInt(mnc[0]); n2 = parseInt(mnc[1]); n3 = 0x0f; }
+  else { n1 = parseInt(mnc[0]); n2 = parseInt(mnc[1]); n3 = parseInt(mnc[2]); }
+  const b0 = (m2 << 4) | m1;
+  const b1 = (n3 << 4) | m3;
+  const b2 = (n2 << 4) | n1;
+  return bytesToHex([b0, b1, b2]);
+}
+
+function hexToPlmn(hex) {
+  if (!hex || hex.length !== 6) return null;
+  try {
+    const bytes = hexToBytes(hex);
+    if (bytes.length !== 3) return null;
+    const m1 = bytes[0] & 0x0f, m2 = (bytes[0] >> 4) & 0x0f, m3 = bytes[1] & 0x0f;
+    const n3 = (bytes[1] >> 4) & 0x0f;
+    const n1 = bytes[2] & 0x0f, n2 = (bytes[2] >> 4) & 0x0f;
+    const mcc = '' + m1 + m2 + m3;
+    let mnc;
+    if (n3 === 0x0f) { mnc = '' + n1 + n2; }
+    else { mnc = '' + n1 + n2 + n3; }
+    return mcc + '-' + mnc;
+  } catch(e) { return null; }
+}
+
+// ─── SubscriberIdentity CHOICE encoder ───────────────────────
+// SubscriberIdentity is a CHOICE: either IMSI [0] or MSISDN [1]
+// Input: "+44778123456" → builds MSISDN choice with [1] tag
+// Input: "234150999999999" (pure digits, no +) → builds IMSI choice with [0] tag
+// The outer [0] CONSTRUCTED wrapper from the ATI/ATM context tag is NOT included here —
+// that's handled by the TLV encoder. We just build the CHOICE inner content.
+
+function subscriberIdentityToHex(input) {
+  const clean = input.replace(/[\s]/g, '');
+  if (!clean) return null;
+
+  if (clean.startsWith('+') || clean.startsWith('00')) {
+    // MSISDN path: [1] IMPLICIT OCTET STRING containing TON/NPI + TBCD
+    const msisdnHex = msisdnToHex(clean);
+    if (!msisdnHex) return null;
+    const msisdnBytes = hexToBytes(msisdnHex);
+    // Tag [1] IMPLICIT = 0x81, then length, then value
+    const result = [0x81, msisdnBytes.length, ...msisdnBytes];
+    return bytesToHex(result);
+  } else if (/^\d{5,15}$/.test(clean)) {
+    // IMSI path: [0] IMPLICIT OCTET STRING containing IMSI BCD
+    const imsiHex = imsiToHex(clean);
+    if (!imsiHex) return null;
+    const imsiBytes = hexToBytes(imsiHex);
+    // Tag [0] IMPLICIT = 0x80, then length, then value
+    const result = [0x80, imsiBytes.length, ...imsiBytes];
+    return bytesToHex(result);
+  }
+  return null;
+}
+
+function hexToSubscriberIdentity(hex) {
+  if (!hex || hex.length < 6) return null;
+  try {
+    const bytes = hexToBytes(hex);
+    if (bytes.length < 3) return null;
+    const tag = bytes[0];
+    const len = bytes[1];
+    const value = bytes.slice(2, 2 + len);
+    const valueHex = bytesToHex(value);
+
+    if (tag === 0x80) {
+      // IMSI
+      const imsi = hexToImsi(valueHex);
+      return imsi ? imsi + ' (IMSI)' : null;
+    } else if (tag === 0x81) {
+      // MSISDN
+      const msisdn = hexToMsisdn(valueHex);
+      return msisdn ? msisdn + ' (MSISDN)' : null;
+    }
+    return null;
+  } catch(e) { return null; }
+}
+
+// Determine if a field supports human-readable input
+function getFieldFormat(field) {
+  const n = field.name.toLowerCase();
+  const d = (field.desc || '').toLowerCase();
+
+  // IMSI fields — identity type byte + TBCD
+  if (n === 'imsi') return 'imsi';
+
+  // IMEI fields — pure TBCD (no TON/NPI)
+  if (n === 'imei') return 'imei';
+
+  // PLMN-Id — 3-byte MCC+MNC BCD
+  if (n === 'requestingplmn-id' || d.includes('plmn-id') || d.includes('plmn_id')) return 'plmn';
+
+  // GSN-Address / IP address fields — 4-byte raw IPv4
+  if (n === 'v-gmlc-address' || d.includes('gsn-address')) return 'ipv4';
+
+  // ISDN-AddressString / AddressString fields — TON/NPI + TBCD
+  if (n === 'msisdn') return 'msisdn';
+  if (n === 'msc-number') return 'msisdn';
+  if (n === 'vlr-number') return 'msisdn';
+  if (n === 'sgsn-number') return 'msisdn';
+  if (n === 'hlr-number') return 'msisdn';
+  if (n === 'gmsc-address') return 'msisdn';
+  if (n === 'gmsc-orgsmscf-address') return 'msisdn';
+  if (n === 'gsmscf-address') return 'msisdn';
+  if (n === 'servicecentreaddress') return 'msisdn';
+  if (n === 'newmsc-number') return 'msisdn';
+  if (n === 'newvlr-number') return 'msisdn';
+  if (n === 'oldmsc-number') return 'msisdn';
+  if (n === 'sm-rp-smea') return 'msisdn';
+
+  // Fallback: match on desc containing ISDN-AddressString or AddressString
+  // but NOT for SEQUENCE types (those are constructed wrappers, not raw BCD)
+  if (field.type === 'OCTET_STRING' && (d.includes('isdn-addressstring') || d.includes('addressstring'))) return 'msisdn';
+
+  // SubscriberIdentity CHOICE — IMSI or MSISDN with inner tag wrapping
+  if (n === 'subscriberidentity') return 'subid';
+
+  return 'hex';
+}
+
+function humanToHex(value, format) {
+  if (format === 'msisdn') return msisdnToHex(value);
+  if (format === 'imsi') return imsiToHex(value);
+  if (format === 'imei') return imeiToHex(value);
+  if (format === 'ipv4') return ipv4ToHex(value);
+  if (format === 'plmn') return plmnToHex(value);
+  if (format === 'subid') return subscriberIdentityToHex(value);
+  return null;
+}
+
+function hexToHuman(hex, format) {
+  if (format === 'msisdn') return hexToMsisdn(hex);
+  if (format === 'imsi') return hexToImsi(hex);
+  if (format === 'imei') return hexToImei(hex);
+  if (format === 'ipv4') return hexToIpv4(hex);
+  if (format === 'plmn') return hexToPlmn(hex);
+  if (format === 'subid') return hexToSubscriberIdentity(hex);
+  return null;
+}
+
+function encodeTLV(field, tagVar, lenVar, valVar) {
+  const constructed = (field.tagClass & BER.CONSTRUCTED) !== 0;
+  const tagNum = field.tag >= 0 ? field.tag : (field.berTag & 0x1f);
+  const tagClass = field.tag >= 0 ? (field.tagClass & 0xc0) : (field.berTag & 0xc0);
+  let isConstructed = constructed || valVar === 'val-constructed-prim';
+
+  const tvMap = {'tag-minimal':'minimal','tag-long-forced':'long-form-forced','tag-long-padded':'long-form-padded'};
+  let tagBytes = encodeTag(tagClass, isConstructed, tagNum, tvMap[tagVar]||'minimal');
+  let valueBytes = hexToBytes(field.currentHex || field.defaultHex);
+
+  if (valVar === 'val-leading-zeros' && (field.type==='INTEGER'||field.type==='ENUMERATED')) {
+    if (valueBytes.length > 0 && (valueBytes[0]&0x80)===0) valueBytes = [0x00,0x00,...valueBytes];
+  }
+  if (valVar === 'val-negative-pad' && (field.type==='INTEGER'||field.type==='ENUMERATED')) {
+    if (valueBytes.length > 0 && (valueBytes[0]&0x80)!==0) valueBytes = [0xff,0xff,...valueBytes];
+  }
+  if (valVar === 'val-constructed-prim' && !constructed && valueBytes.length > 0) {
+    const it = encodeTag(tagClass,false,tagNum,'minimal');
+    const il = encodeLength(valueBytes.length,'minimal');
+    valueBytes = [...it,...il,...valueBytes];
+  }
+  if (valVar === 'val-constructed-split-2' && !constructed && valueBytes.length >= 2) {
+    const mid = Math.floor(valueBytes.length/2);
+    const it = encodeTag(0,false,4,'minimal');
+    const s1v = valueBytes.slice(0,mid), s2v = valueBytes.slice(mid);
+    const s1 = [...it,...encodeLength(s1v.length,'minimal'),...s1v];
+    const s2 = [...it,...encodeLength(s2v.length,'minimal'),...s2v];
+    valueBytes = [...s1,...s2];
+    tagBytes = encodeTag(tagClass,true,tagNum,tvMap[tagVar]||'minimal');
+  }
+  if (valVar === 'val-constructed-split-n' && !constructed && valueBytes.length > 0) {
+    const it = encodeTag(0,false,4,'minimal');
+    let segs = [];
+    for (const b of valueBytes) segs.push(...it,0x01,b);
+    valueBytes = segs;
+    tagBytes = encodeTag(tagClass,true,tagNum,tvMap[tagVar]||'minimal');
+  }
+  if (valVar === 'val-bitstring-unused' && field.type==='BIT_STRING' && valueBytes.length > 0) {
+    valueBytes = [0x04,...valueBytes];
+  }
+
+  const useIndef = lenVar==='len-indefinite' && (isConstructed||constructed);
+  let lengthBytes;
+  if (useIndef) {
+    lengthBytes = encodeLength(0,'indefinite');
+  } else {
+    const lm = {'len-minimal':'minimal','len-long-1':'long-1','len-long-2':'long-2','len-long-3':'long-3','len-long-4':'long-4','len-max-pad':'long-max-pad'};
+    lengthBytes = encodeLength(valueBytes.length, lm[lenVar]||'minimal');
+  }
+
+  const result = [...tagBytes,...lengthBytes,...valueBytes];
+  if (useIndef) result.push(...EOC);
+
+  return { bytes:result, tagBytes, lengthBytes, valueBytes, hasEOC:useIndef };
+}
+
+function generateVariations(field) {
+  const constructed = (field.tagClass & BER.CONSTRUCTED) !== 0;
+  const isPrimitive = !constructed;
+  const results = [];
+
+  for (const tv of TAG_VARIATIONS) {
+    for (const lv of LENGTH_VARIATIONS) {
+      if (lv.id==='len-indefinite' && isPrimitive) continue;
+      for (const vv of VALUE_VARIATIONS) {
+        if (vv.id.startsWith('val-constructed') && constructed) continue;
+        if (vv.id==='val-leading-zeros' && field.type!=='INTEGER' && field.type!=='ENUMERATED') continue;
+        if (vv.id==='val-negative-pad' && field.type!=='INTEGER' && field.type!=='ENUMERATED') continue;
+        if (vv.id==='val-bitstring-unused' && field.type!=='BIT_STRING') continue;
+        if (field.type==='NULL' && vv.id!=='val-normal') continue;
+        const vh = field.currentHex||field.defaultHex;
+        if ((vv.id==='val-constructed-split-2'||vv.id==='val-constructed-split-n') && (!vh||vh.length<4)) continue;
+        if (lv.id==='len-indefinite' && isPrimitive && !vv.id.startsWith('val-constructed')) continue;
+
+        try {
+          const enc = encodeTLV(field, tv.id, lv.id, vv.id);
+          results.push({ id:`${tv.id}|${lv.id}|${vv.id}`, tagVar:tv, lenVar:lv, valVar:vv, encoded:enc, field:field.name, size:enc.bytes.length });
+        } catch(e) {}
+      }
+    }
+  }
+  return results;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UI RENDERER
+// ═══════════════════════════════════════════════════════════════════
+
+const state = {
+  selectedOp: 'sendRoutingInfo',
+  selectedFieldIdx: 0,
+  fieldValues: {},       // stores hex per field
+  humanValues: {},       // stores human-readable per field (for msisdn/imsi fields)
+  inputMode: {},         // per-field: 'hex' or 'human'
+  results: null,
+  activeResultIdx: null,
+  filterTag: 'all',
+  filterLen: 'all',
+  filterVal: 'all',
+  allFieldsMode: false,
+  fieldReqFilter: 'all', // 'all', 'req', 'opt'
+};
+
+// Initialize human-readable defaults for known fields
+function initHumanDefaults() {
+  for (const [opKey, op] of Object.entries(MAP_OPERATIONS)) {
+    for (const f of op.fields) {
+      const fmt = getFieldFormat(f);
+      const key = `${opKey}:${f.name}`;
+      if (fmt !== 'hex' && f.defaultHex) {
+        const h = hexToHuman(f.defaultHex, fmt);
+        if (h) state.humanValues[key] = h;
+        state.inputMode[key] = 'human'; // default to human-readable for these fields
+      } else {
+        state.inputMode[key] = 'hex';
+      }
+    }
+  }
+}
+initHumanDefaults();
+
+function getOp() { return MAP_OPERATIONS[state.selectedOp]; }
+function getField() { return getOp().fields[state.selectedFieldIdx]; }
+function getFieldHex(opName, fName, def) { return state.fieldValues[`${opName}:${fName}`] ?? def; }
+function setFieldHex(opName, fName, val) { state.fieldValues[`${opName}:${fName}`] = val; }
+
+function getFilteredResults() {
+  if (!state.results) return [];
+  return state.results.filter(r => {
+    if (state.filterTag!=='all' && r.tagVar.id!==state.filterTag) return false;
+    if (state.filterLen!=='all' && r.lenVar.id!==state.filterLen) return false;
+    if (state.filterVal!=='all' && r.valVar.id!==state.filterVal) return false;
+    return true;
+  });
+}
+
+function assembleCanonicalPDU() {
+  const op = getOp();
+  const comp = [];
+  comp.push(0x02,0x01,0x01); // invokeId INTEGER 1
+  comp.push(0x02,0x01,op.opCode);
+  const params = [];
+  for (const f of op.fields) {
+    const fw = {...f, currentHex: getFieldHex(state.selectedOp,f.name,f.defaultHex)};
+    const enc = encodeTLV(fw,'tag-minimal','len-minimal','val-normal');
+    params.push(...enc.bytes);
+  }
+  const paramLen = encodeLength(params.length,'minimal');
+  comp.push(0x30,...paramLen,...params);
+  const compLen = encodeLength(comp.length,'minimal');
+  return [0xa1,...compLen,...comp];
+}
+
+function doGenerate() {
+  const op = getOp();
+  const fieldsToFuzz = state.allFieldsMode
+    ? op.fields.filter(f => {
+        if (state.fieldReqFilter === 'req') return f.req;
+        if (state.fieldReqFilter === 'opt') return !f.req;
+        return true;
+      })
+    : [getField()];
+
+  const all = [];
+  for (const f of fieldsToFuzz) {
+    const fw = {...f, currentHex: getFieldHex(state.selectedOp,f.name,f.defaultHex)};
+    all.push(...generateVariations(fw));
+  }
+  state.results = all;
+  state.activeResultIdx = null;
+  render();
+}
+
+function exportData(type) {
+  const filtered = getFilteredResults();
+  let blob, filename;
+  if (type==='tsv') {
+    const header = 'field\ttag_variation\tlength_variation\tvalue_variation\thex';
+    const lines = filtered.map(r => `${r.field}\t${r.tagVar.id}\t${r.lenVar.id}\t${r.valVar.id}\t${bytesToHex(r.encoded.bytes)}`);
+    blob = new Blob([header+'\n'+lines.join('\n')], {type:'text/tab-separated-values'});
+    filename = `map_ber_fuzz_${state.selectedOp}.tsv`;
+  } else if (type==='json') {
+    const data = filtered.map(r => ({field:r.field,tag:r.tagVar.id,length:r.lenVar.id,value:r.valVar.id,hex:bytesToHex(r.encoded.bytes),size:r.size}));
+    blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+    filename = `map_ber_fuzz_${state.selectedOp}.json`;
+  } else {
+    const lines = filtered.map(r => bytesToHex(r.encoded.bytes));
+    blob = new Blob([lines.join('\n')], {type:'text/plain'});
+    filename = `map_ber_fuzz_${state.selectedOp}_raw.hex`;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function hexSpan(bytes, cls) {
+  return bytes.map(b => `<span class="${cls}">${b.toString(16).padStart(2,'0').toUpperCase()}</span>`).join(' ');
+}
+
+function coloredHexBlock(enc) {
+  const {tagBytes,lengthBytes,valueBytes,hasEOC,bytes} = enc;
+  let html = '';
+  html += hexSpan(tagBytes,'hex-tag') + ' ';
+  html += hexSpan(lengthBytes,'hex-len') + ' ';
+  if (valueBytes.length) html += hexSpan(valueBytes,'hex-val') + ' ';
+  if (hasEOC) html += hexSpan([0x00,0x00],'hex-eoc');
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// BYPASS TECHNIQUES — from "The Seven Ways to Hide"
+// ═══════════════════════════════════════════════════════════════════
+
+const TECHNIQUES = [
+  {
+    id: 1,
+    name: 'Global Opcode',
+    year: '2019',
+    source: 'Kirill Puzankov — HITB Amsterdam',
+    layer: 'MAP',
+    severity: 'critical',
+    summary: 'Encode MAP operation code as a Global OID instead of the expected local integer. Firewalls look for the local form (02 01 xx); the global form (06 07 ...) has different bytes on the wire but identical meaning. All four tested vendors\' end-nodes processed it correctly; every firewall missed it.',
+    normal: {
+      label: 'Local opcode — ProvideSubscriberInfo (70)',
+      hex: '02 01 46',
+      annotated: [
+        { bytes: '02', color: 'hex-tag', note: 'UNIVERSAL INTEGER tag' },
+        { bytes: '01', color: 'hex-len', note: 'Length: 1 byte' },
+        { bytes: '46', color: 'hex-val', note: 'Value: 70 (0x46) = PSI opcode' },
+      ],
+    },
+    bypass: {
+      label: 'Global OID opcode — same operation, unrecognised by firewalls',
+      hex: '06 07 04 00 00 01 00 01 46',
+      annotated: [
+        { bytes: '06', color: 'hex-tag', note: 'UNIVERSAL OID tag' },
+        { bytes: '07', color: 'hex-len', note: 'Length: 7 bytes' },
+        { bytes: '04 00 00 01 00 01 46', color: 'hex-val', note: 'OID arc encoding of the same opcode' },
+      ],
+    },
+    insight: 'Nobody had ever seen a global opcode in live traffic, so nobody tested for it. The spec allows it; implementations accept it; firewalls ignore it.',
+  },
+  {
+    id: 2,
+    name: 'Dual-Component TCAP',
+    year: '2018',
+    source: 'GSMA CVD programme submission',
+    layer: 'TCAP',
+    severity: 'critical',
+    summary: 'TCAP can carry multiple components in a single message. The attacker places a benign operation as the first component and the attack operation as the second. The firewall inspects only the first component, says "fine", and passes the entire message. The end-node processes both.',
+    normal: {
+      label: 'Single-component TCAP invoke — UpdateLocation',
+      hex: 'A1 0C 02 01 01 02 01 02 30 04 04 02 ...',
+      annotated: [
+        { bytes: 'A1', color: 'hex-tag', note: 'Invoke component [1] CONSTRUCTED' },
+        { bytes: '0C', color: 'hex-len', note: 'Length: 12 bytes' },
+        { bytes: '02 01 01', color: 'hex-val', note: 'InvokeID = 1' },
+        { bytes: '02 01 02', color: 'hex-val', note: 'OpCode = 2 (UpdateLocation)' },
+        { bytes: '30 04 04 02 ...', color: 'hex-val', note: 'Parameters SEQUENCE' },
+      ],
+    },
+    bypass: {
+      label: 'Two components — benign first, attack second',
+      hex: 'A1 08 02 01 01 02 01 02 30 00 A1 0C 02 01 02 02 01 46 30 04 ...',
+      annotated: [
+        { bytes: 'A1 08 02 01 01 02 01 02 30 00', color: 'hex-val', note: 'Component 1: benign UpdateLocation (inspected)' },
+        { bytes: 'A1 0C 02 01 02 02 01 46 30 04 ...', color: 'hex-eoc', note: 'Component 2: PSI opcode 0x46 (ignored by firewall, processed by HLR)' },
+      ],
+    },
+    insight: 'The assumption: one message, one operation. That\'s how almost all traffic looks. But it\'s not required by the spec.',
+  },
+  {
+    id: 3,
+    name: 'Extended Application Context',
+    year: '2022',
+    source: 'GSMA Intelligence Report (November 2022)',
+    layer: 'MAP Dialogue',
+    severity: 'warning',
+    summary: 'The Application Context OID identifies the dialogue type. The attacker appends extra trailing sub-identifiers to a valid OID. It\'s still a structurally valid OID, but not one the firewall recognises. The firewall can\'t classify the dialogue, doesn\'t know which security rules to apply, so applies none.',
+    normal: {
+      label: 'Standard Application Context — anyTimeInfoEnquiryContext-v3',
+      hex: '06 07 04 00 00 01 00 1D 03',
+      annotated: [
+        { bytes: '06', color: 'hex-tag', note: 'OID tag' },
+        { bytes: '07', color: 'hex-len', note: 'Length: 7 bytes' },
+        { bytes: '04 00 00 01 00 1D 03', color: 'hex-val', note: 'OID: 0.4.0.0.1.0.29.3 (ATI v3)' },
+      ],
+    },
+    bypass: {
+      label: 'Extended OID — trailing bytes added',
+      hex: '06 09 04 00 00 01 00 1D 03 01 01',
+      annotated: [
+        { bytes: '06', color: 'hex-tag', note: 'OID tag' },
+        { bytes: '09', color: 'hex-len', note: 'Length: 9 bytes (2 extra)' },
+        { bytes: '04 00 00 01 00 1D 03', color: 'hex-val', note: 'Original OID arcs intact' },
+        { bytes: '01 01', color: 'hex-eoc', note: 'Extra trailing sub-identifiers — firewall can\'t classify' },
+      ],
+    },
+    insight: 'Firewalls match against a known list of Application Context OIDs. Anything not on the list falls through to a default-allow policy.',
+  },
+  {
+    id: 4,
+    name: 'Oversized Transaction ID',
+    year: '2018 / seen in wild 2022',
+    source: 'First discussed 2018, observed in-the-wild 2022',
+    layer: 'TCAP',
+    severity: 'critical',
+    summary: 'TCAP Transaction IDs are normally 4 bytes. Use 8 bytes instead. Some decoders have fixed-size buffers — they truncate, overflow, or lose synchronisation. Everything after the oversized ID becomes garbage to the firewall. The end-node, with a more robust decoder, handles it fine.',
+    normal: {
+      label: 'Standard 4-byte Transaction ID',
+      hex: '49 04 AB CD EF 01',
+      annotated: [
+        { bytes: '49', color: 'hex-tag', note: 'TCAP originating TID tag' },
+        { bytes: '04', color: 'hex-len', note: 'Length: 4 bytes' },
+        { bytes: 'AB CD EF 01', color: 'hex-val', note: 'Transaction ID (normal)' },
+      ],
+    },
+    bypass: {
+      label: 'Oversized 8-byte Transaction ID',
+      hex: '49 08 AB CD EF 01 DE AD BE EF',
+      annotated: [
+        { bytes: '49', color: 'hex-tag', note: 'TCAP originating TID tag' },
+        { bytes: '08', color: 'hex-len', note: 'Length: 8 bytes (double normal)' },
+        { bytes: 'AB CD EF 01 DE AD BE EF', color: 'hex-eoc', note: '8-byte TID — overflows fixed 4-byte buffers in firewall decoders' },
+      ],
+    },
+    insight: 'Fixed-size buffer assumptions in firewall decoders cause all subsequent parsing to desynchronise. The entire PDU after the TID becomes unparseable to the firewall.',
+  },
+  {
+    id: 5,
+    name: 'Missing/Bogus SSN',
+    year: 'Long-standing',
+    source: 'Multiple researchers',
+    layer: 'SCCP',
+    severity: 'warning',
+    summary: 'The Called Party Address has a Subsystem Number — SSN 6 = HLR, SSN 7 = VLR. Firewalls use it to determine message context and apply policy. Omit the SSN or use a nonsense value. The STP routes on Global Title, not SSN. The message still reaches the HLR. The firewall can\'t apply the right policy.',
+    normal: {
+      label: 'Called Party with SSN 6 (HLR)',
+      hex: '12 06 00 11 04 21 43 65',
+      annotated: [
+        { bytes: '12', color: 'hex-tag', note: 'Address indicator (SSN present, GT present)' },
+        { bytes: '06', color: 'hex-val', note: 'SSN = 6 (HLR)' },
+        { bytes: '00 11', color: 'hex-len', note: 'GT indicator + encoding' },
+        { bytes: '04 21 43 65', color: 'hex-val', note: 'Global Title digits' },
+      ],
+    },
+    bypass: {
+      label: 'Called Party with SSN omitted / bogus value',
+      hex: '11 00 00 11 04 21 43 65',
+      annotated: [
+        { bytes: '11', color: 'hex-tag', note: 'Address indicator (SSN NOT present, GT present)' },
+        { bytes: '00', color: 'hex-eoc', note: 'SSN omitted or zeroed — firewall can\'t identify target' },
+        { bytes: '00 11', color: 'hex-len', note: 'GT indicator + encoding' },
+        { bytes: '04 21 43 65', color: 'hex-val', note: 'GT still routes to HLR via STP' },
+      ],
+    },
+    insight: 'The firewall uses SSN for policy lookup. The network uses Global Title for routing. Remove what the firewall needs; keep what the network needs.',
+  },
+  {
+    id: 6,
+    name: 'Two-Byte BER Tag',
+    year: '2024 (detected) / 2025 (disclosed)',
+    source: 'Enea — detected Q4 2024, disclosed July 2025',
+    layer: 'MAP / BER',
+    severity: 'critical',
+    summary: 'Encode a context-specific tag using the long-form two-byte encoding (9F 00) instead of the standard short-form single byte (80). Identical meaning per BER rules. It took forty years for someone to use it in the wild. Already part of a surveillance company\'s testing toolkit.',
+    normal: {
+      label: 'Standard short-form IMSI tag — [0] IMPLICIT',
+      hex: '80 08 08 21 43 65 87 09 F1',
+      annotated: [
+        { bytes: '80', color: 'hex-tag', note: 'Context [0] primitive — single byte tag' },
+        { bytes: '08', color: 'hex-len', note: 'Length: 8 bytes' },
+        { bytes: '08 21 43 65 87 09 F1', color: 'hex-val', note: 'IMSI value (BCD)' },
+      ],
+    },
+    bypass: {
+      label: 'Long-form two-byte tag — same meaning, invisible to firewalls',
+      hex: '9F 00 08 08 21 43 65 87 09 F1',
+      annotated: [
+        { bytes: '9F', color: 'hex-eoc', note: 'Context class + long-form indicator (tag ≥ 31 signalled)' },
+        { bytes: '00', color: 'hex-eoc', note: 'Tag number 0 in long form — legal BER, same as 0x80' },
+        { bytes: '08', color: 'hex-len', note: 'Length: 8 bytes' },
+        { bytes: '08 21 43 65 87 09 F1', color: 'hex-val', note: 'Same IMSI value, different tag encoding' },
+      ],
+    },
+    insight: 'No firewall vendor had ever implemented multi-byte tag parsing for a construct that had never appeared in forty years of live traffic. This is precisely what this fuzzer generates.',
+  },
+  {
+    id: 7,
+    name: 'Empty Object Injection (flag65711)',
+    year: '2020',
+    source: 'ulibgsmmap source code analysis — GitHub commit archaeology',
+    layer: 'MAP',
+    severity: 'warning',
+    summary: 'Inject extra empty ASN.1 objects (tags [5], [6], [7], [11] — context-specific, zero-length) into a ProvideSubscriberInfo message. These ghost fields confuse parsers that expect a fixed field order. Found not in network captures but in source code — a boolean flag named "flag65711" in a commercial SS7 library.',
+    normal: {
+      label: 'Standard PSI with just IMSI + RequestedInfo',
+      hex: '30 0C 80 08 08 21 43 65 87 09 F1 A2 00',
+      annotated: [
+        { bytes: '30 0C', color: 'hex-tag', note: 'SEQUENCE wrapper' },
+        { bytes: '80 08 08 21 43 65 87 09 F1', color: 'hex-val', note: '[0] IMSI' },
+        { bytes: 'A2 00', color: 'hex-val', note: '[2] RequestedInfo (empty)' },
+      ],
+    },
+    bypass: {
+      label: 'PSI with injected empty objects (flag65711 pattern)',
+      hex: '30 14 80 08 08 21 43 65 87 09 F1 85 00 86 00 87 00 A2 00 8B 00',
+      annotated: [
+        { bytes: '30 14', color: 'hex-tag', note: 'SEQUENCE wrapper (longer)' },
+        { bytes: '80 08 08 21 43 65 87 09 F1', color: 'hex-val', note: '[0] IMSI — real field' },
+        { bytes: '85 00', color: 'hex-eoc', note: '[5] empty ghost object — injected' },
+        { bytes: '86 00', color: 'hex-eoc', note: '[6] empty ghost object — injected' },
+        { bytes: '87 00', color: 'hex-eoc', note: '[7] empty ghost object — injected' },
+        { bytes: 'A2 00', color: 'hex-val', note: '[2] RequestedInfo — real field' },
+        { bytes: '8B 00', color: 'hex-eoc', note: '[11] empty ghost object — injected' },
+      ],
+    },
+    insight: 'The commit history tells the story: introduced Aug 16 2020 with a tag numbering bug, corrected Sep 17. You don\'t iterate on undocumented injection unless you\'re deploying it operationally. The same 5-week sprint also produced unknownMapOpen2/3 and skipTypeByte.',
+  },
+];
+
+// Add view mode to state
+state.viewMode = 'fuzzer'; // 'fuzzer', 'techniques', or 'thesis'
+state.activeTechniqueIdx = 0;
+state.activeThesisIdx = 0;
+
+// ═══════════════════════════════════════════════════════════════════
+// THESIS: "What Hasn't Been Tried Yet" — live demonstrations
+// Each maps to a concrete fuzzer variation applied to PSI IMSI field
+// ═══════════════════════════════════════════════════════════════════
+
+const THESIS_FIELD = { name:'imsi', tag:0, tagClass:BER.CLASS.CONTEXT, type:'OCTET_STRING', defaultHex:'082143658709f1', currentHex:'082143658709f1', desc:'[0] IMSI — PSI target' };
+const THESIS_SEQ_FIELD = { name:'requestedInfo', tag:2, tagClass:BER.CLASS.CONTEXT|BER.CONSTRUCTED, type:'SEQUENCE', defaultHex:'', currentHex:'', desc:'[2] RequestedInfo — constructed type' };
+
+const THESIS_ITEMS = [
+  {
+    id: 1,
+    name: 'Indefinite Length',
+    quote: 'Instead of telling you how many bytes follow, you put hex 80 in the length field and terminate with 00 00. It\'s legal for constructed types. MAP sequences are constructed types.',
+    question: 'Does the firewall know how to find the end? Or does it lose its place?',
+    tagVar: 'tag-minimal', lenVar: 'len-indefinite', valVar: 'val-constructed-prim',
+    field: THESIS_FIELD,
+    explain: 'The IMSI is promoted to constructed form (required for indefinite length), then encoded with 0x80 length + EOC terminator. The firewall must track nesting to find the end of the field.',
+  },
+  {
+    id: 2,
+    name: 'Constructed Primitives',
+    quote: 'OCTET STRING and BIT STRING can be split across multiple chunks. An IMSI is an OCTET STRING. Encode it as two chunks instead of one. The concatenated result is the same IMSI.',
+    question: 'A decoder looking for a primitive will see a constructed wrapper and might give up.',
+    tagVar: 'tag-minimal', lenVar: 'len-minimal', valVar: 'val-constructed-split-2',
+    field: THESIS_FIELD,
+    explain: 'The IMSI OCTET STRING is split into two sub-segments. Each segment is a valid primitive OCTET STRING. Concatenated, they produce the original IMSI. The outer tag is flipped to constructed.',
+  },
+  {
+    id: 3,
+    name: 'Three-Byte Tags',
+    quote: 'The 9F 00 trick used two bytes. The spec supports three, four, as many as you want. Tag 0 encoded as 9F 80 00.',
+    question: 'Has anyone tested that against a signalling firewall? Almost certainly not, because even the two-byte form was unprecedented.',
+    tagVar: 'tag-long-padded', lenVar: 'len-minimal', valVar: 'val-normal',
+    field: THESIS_FIELD,
+    explain: 'The tag is encoded with leading 0x80 padding octets, creating a three+ byte tag for a field that normally uses a single byte. 9F 80 00 instead of 80. Legal BER. Never seen in the wild.',
+  },
+  {
+    id: 4,
+    name: 'Length Padding',
+    quote: 'Encode length 8 as 84 00 00 00 08. Four bytes of length field. Still means 8.',
+    question: 'Does your decoder handle leading zeros? Or does it treat 00 00 00 08 as length zero?',
+    tagVar: 'tag-minimal', lenVar: 'len-max-pad', valVar: 'val-normal',
+    field: THESIS_FIELD,
+    explain: 'The length uses the maximum 4-byte long form with leading zeros. 84 00 00 00 08 instead of 08. Some decoders will read only the first length byte, see 0x00, and treat the field as empty.',
+  },
+  {
+    id: 5,
+    name: 'Nested Indefinite Lengths',
+    quote: 'A constructed type with indefinite length containing another constructed type with indefinite length. Two levels of "read until 00 00".',
+    question: 'The decoder has to track nesting depth. One mistake and the entire parse tree collapses.',
+    tagVar: 'tag-minimal', lenVar: 'len-indefinite', valVar: 'val-constructed-split-2',
+    field: THESIS_FIELD,
+    explain: 'The outer IMSI uses indefinite length. Inside, the value is split into constructed sub-segments which could themselves use indefinite length. Two levels of EOC tracking required.',
+  },
+  {
+    id: 6,
+    name: 'Byte-Per-Segment Splitting',
+    quote: 'The concatenated result is the same IMSI. But a decoder looking for a primitive will see a constructed wrapper.',
+    question: 'What if every single byte of the IMSI is its own segment?',
+    tagVar: 'tag-minimal', lenVar: 'len-minimal', valVar: 'val-constructed-split-n',
+    field: THESIS_FIELD,
+    explain: 'Each byte of the IMSI becomes an individual OCTET STRING primitive inside a constructed wrapper. 7 bytes → 7 segments × 3 bytes each (tag + length + value). Maximum parser confusion.',
+  },
+  {
+    id: 7,
+    name: 'Combined: Padded Tag + Indefinite + Split',
+    quote: 'You could write a fuzzer that takes a standard MAP PDU and applies every legal BER variation to every field.',
+    question: 'Each variation that creates a decoder divergence is a new evasion candidate.',
+    tagVar: 'tag-long-padded', lenVar: 'len-indefinite', valVar: 'val-constructed-split-2',
+    field: THESIS_FIELD,
+    explain: 'All three axes combined: three-byte padded tag + indefinite length + constructed split value. This is the maximum legal BER complexity for a single field. If any single axis breaks the firewall, the combination almost certainly will.',
+  },
+];
+
+function render() {
+  const op = getOp();
+  const field = getField();
+  const filtered = getFilteredResults();
+  const totalBytes = filtered.reduce((s,r) => s + r.size, 0);
+  const activeResult = state.activeResultIdx !== null ? filtered[state.activeResultIdx] : null;
+  const pduBytes = assembleCanonicalPDU();
+  const colTemplate = state.allFieldsMode ? '95px 75px 95px 100px 1fr 44px' : '75px 95px 100px 1fr 44px';
+
+  let html = '';
+
+  // ─── Top Bar ───
+  html += `<div class="topbar">
+    <span class="topbar-title">MAP/BER FUZZER</span>
+    <div style="display:flex;gap:2px;margin-left:12px">
+      <button class="btn ${state.viewMode==='fuzzer'?'btn-primary':''}" id="tabFuzzer" style="padding:4px 12px;font-size:9px">FUZZER</button>
+      <button class="btn ${state.viewMode==='techniques'?'btn-primary':''}" id="tabTechniques" style="padding:4px 12px;font-size:9px">KNOWN BYPASSES</button>
+      <button class="btn ${state.viewMode==='thesis'?'btn-primary':''}" id="tabThesis" style="padding:4px 12px;font-size:9px">WHAT HASN'T BEEN TRIED</button>
+    </div>
+    <div class="topbar-right">
+      ${state.viewMode==='fuzzer' ? `
+        <span class="badge badge-info">${op.fields.length} FIELDS</span>
+        <span class="badge badge-critical">${op.fields.filter(f=>f.req).length} REQ</span>
+        <span class="badge badge-muted">${op.fields.filter(f=>!f.req).length} OPT</span>
+        <span class="badge badge-muted">${op.cat||''}</span>
+        ${state.results ? `<span class="badge badge-success">${filtered.length} VARIANTS</span>
+        <span class="badge badge-warning">${totalBytes} BYTES</span>` : ''}
+      ` : state.viewMode==='thesis' ? `
+        <span class="badge badge-warning">7 UNTRIED VARIATIONS</span>
+        <span class="badge badge-muted">LIVE DEMO</span>
+      ` : `
+        <span class="badge badge-critical">7 TECHNIQUES</span>
+        <span class="badge badge-muted">4 LAYERS</span>
+      `}
+    </div>
+  </div>`;
+
+  if (state.viewMode === 'techniques') {
+    html += renderTechniquesView();
+  } else if (state.viewMode === 'thesis') {
+    html += renderThesisView();
+  } else {
+
+  // ─── Main Grid ───
+  html += `<div class="main">`;
+
+  // ═══ LEFT PANEL ═══
+  html += `<div class="panel panel-left">
+    <div class="panel-header">MAP OPERATION</div>
+    <div class="panel-section">
+      <select id="opSelect">
+        ${(() => {
+          const cats = {};
+          for (const [k,v] of Object.entries(MAP_OPERATIONS)) {
+            const c = v.cat || 'Other';
+            if (!cats[c]) cats[c] = [];
+            cats[c].push([k,v]);
+          }
+          return Object.entries(cats).map(([cat, ops]) =>
+            '<optgroup label="' + cat + '">' +
+            ops.map(([k,v]) => '<option value="'+k+'" '+(k===state.selectedOp?'selected':'')+'>'+v.name+'</option>').join('') +
+            '</optgroup>'
+          ).join('');
+        })()}
+      </select>
+      <div style="margin-top:8px;font-size:10px;color:var(--text-muted);line-height:1.5">
+        OpCode: <span style="font-family:var(--font-mono);color:var(--accent)">${op.opCode}</span><br>${op.desc}
+      </div>
+    </div>
+    <div class="panel-header">
+      <span>PDU FIELDS</span>
+      <div style="display:flex;gap:4px;align-items:center">
+        <select id="fieldReqFilter" style="width:auto;font-size:9px;padding:2px 5px">
+          <option value="all" ${state.fieldReqFilter==='all'?'selected':''}>All</option>
+          <option value="req" ${state.fieldReqFilter==='req'?'selected':''}>Required</option>
+          <option value="opt" ${state.fieldReqFilter==='opt'?'selected':''}>Optional</option>
+        </select>
+        <label class="checkbox-label"><input type="checkbox" id="allFieldsToggle" ${state.allFieldsMode?'checked':''}>Fuzz All</label>
+      </div>
+    </div>
+    <div style="padding:2px 0;flex:1;overflow-y:auto;min-height:0">
+      ${op.fields.filter(f => {
+        if (state.fieldReqFilter === 'req') return f.req;
+        if (state.fieldReqFilter === 'opt') return !f.req;
+        return true;
+      }).map((f) => {
+        const i = op.fields.indexOf(f);
+        const fmt = getFieldFormat(f);
+        const curHex = getFieldHex(state.selectedOp, f.name, f.defaultHex);
+        const decoded = (fmt !== 'hex' && curHex) ? hexToHuman(curHex, fmt) : null;
+        return `
+        <div class="field-item ${!state.allFieldsMode&&state.selectedFieldIdx===i?'active':''}" data-fidx="${i}">
+          <div class="field-name">${f.name}</div>
+          <div class="field-meta">
+            <span class="badge ${f.req?'badge-critical':'badge-muted'}">${f.req?'REQ':'OPT'}</span>
+            <span class="badge badge-info">${f.type}</span>
+            <span class="badge badge-muted">[${f.tag>=0?f.tag:'UNIV'}]</span>
+            ${fmt !== 'hex' ? `<span class="badge badge-accent">${fmt.toUpperCase()}</span>` : ''}
+          </div>
+          ${decoded ? `<div style="font-family:var(--font-mono);font-size:10px;color:var(--success);margin-top:3px">${decoded}</div>` : ''}
+          <div class="field-desc">${f.desc}</div>
+        </div>
+      `}).join('')}
+    </div>
+    <div class="panel-header">FIELD VALUE</div>
+    <div class="panel-section">
+      ${(() => {
+        const fmt = getFieldFormat(field);
+        const fkey = `${state.selectedOp}:${field.name}`;
+        const mode = state.inputMode[fkey] || 'hex';
+        const curHex = getFieldHex(state.selectedOp, field.name, field.defaultHex);
+        const curHuman = state.humanValues[fkey] || '';
+        const decodedHuman = hexToHuman(curHex, fmt);
+        const hexByteLen = Math.ceil((curHex||'').length/2);
+
+        if (fmt !== 'hex') {
+          // MSISDN or IMSI field — show toggle + dual inputs
+          const fmtLabels = { msisdn:'E.164 Number', imsi:'IMSI Digits', imei:'IMEI Digits', ipv4:'IPv4 Address', plmn:'MCC-MNC', subid:'IMSI / MSISDN' };
+          const fmtPlaceholders = { msisdn:'+12345678901', imsi:'234150999999999', imei:'353456789012345', ipv4:'192.168.1.1', plmn:'234-15', subid:'+44778123456 or 234150999999999' };
+          const fmtLabel = fmtLabels[fmt] || fmt;
+          const placeholder = fmtPlaceholders[fmt] || '';
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+              <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">${field.name}</div>
+              <div style="display:flex;gap:2px">
+                <button class="btn ${mode==='human'?'btn-primary':''}" id="modeHumanBtn" style="padding:3px 8px;font-size:9px">${fmtLabel.toUpperCase()}</button>
+                <button class="btn ${mode==='hex'?'btn-primary':''}" id="modeHexBtn" style="padding:3px 8px;font-size:9px">RAW HEX</button>
+              </div>
+            </div>
+            ${mode === 'human' ? `
+              <input type="text" id="fieldHumanInput" value="${curHuman}" placeholder="${placeholder}" spellcheck="false">
+              <div style="margin-top:5px;font-size:10px;display:flex;justify-content:space-between;align-items:center">
+                <span style="color:var(--text-muted)">→ ${fmt==='subid'?'CHOICE TLV':'encoded'} hex:</span>
+                <span style="font-family:var(--font-mono);color:var(--accent);font-size:10px">${curHex ? curHex.toUpperCase().match(/.{1,2}/g).join(' ') : '(enter value)'}</span>
+              </div>
+            ` : `
+              <input type="text" id="fieldHexInput" value="${curHex}" placeholder="hex bytes..." spellcheck="false">
+              <div style="margin-top:5px;font-size:10px;display:flex;justify-content:space-between;align-items:center">
+                <span style="color:var(--text-muted)">${hexByteLen} bytes</span>
+                <span style="color:var(--text-muted)">← decoded: <span style="font-family:var(--font-mono);color:var(--success)">${decodedHuman || '?'}</span></span>
+              </div>
+            `}
+          `;
+        } else {
+          // Plain hex field
+          return `
+            <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">${field.name} — HEX</div>
+            <input type="text" id="fieldHexInput" value="${curHex}" placeholder="hex bytes..." spellcheck="false">
+            <div style="margin-top:5px;font-size:10px;color:var(--text-muted)">${hexByteLen} bytes</div>
+          `;
+        }
+      })()}
+    </div>
+    <div class="panel-section" style="border-top:1px solid var(--border-subtle);flex-shrink:0">
+      <button class="btn btn-primary" id="fuzzBtn" style="width:100%">${state.allFieldsMode?`FUZZ ${state.fieldReqFilter==='all'?'ALL '+op.fields.length:state.fieldReqFilter==='req'?op.fields.filter(f=>f.req).length+' REQUIRED':op.fields.filter(f=>!f.req).length+' OPTIONAL'} FIELDS`:`FUZZ ${field.name} ${field.req?'(REQ)':'(OPT)'}`}</button>
+    </div>
+    <div class="panel-header" style="flex-shrink:0">CANONICAL PDU</div>
+    <div class="panel-section" style="flex-shrink:0">
+      <div class="hex-block" style="color:var(--success);font-size:9px;max-height:50px">${formatHex(pduBytes)}</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">${pduBytes.length} bytes — DER canonical</div>
+    </div>
+  </div>`;
+
+  // ═══ CENTER PANEL ═══
+  html += `<div class="panel panel-center">`;
+  // Filter bar
+  html += `<div class="results-header">
+    <span style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted);letter-spacing:1px">FILTER:</span>
+    <div class="filter-group">TAG <select id="filterTag">
+      <option value="all" ${state.filterTag==='all'?'selected':''}>All</option>
+      ${TAG_VARIATIONS.map(v => `<option value="${v.id}" ${state.filterTag===v.id?'selected':''}>${v.label}</option>`).join('')}
+    </select></div>
+    <div class="filter-group">LEN <select id="filterLen">
+      <option value="all" ${state.filterLen==='all'?'selected':''}>All</option>
+      ${LENGTH_VARIATIONS.map(v => `<option value="${v.id}" ${state.filterLen===v.id?'selected':''}>${v.label}</option>`).join('')}
+    </select></div>
+    <div class="filter-group">VAL <select id="filterVal">
+      <option value="all" ${state.filterVal==='all'?'selected':''}>All</option>
+      ${VALUE_VARIATIONS.map(v => `<option value="${v.id}" ${state.filterVal===v.id?'selected':''}>${v.label}</option>`).join('')}
+    </select></div>
+    ${state.results ? `<span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">${filtered.length} / ${state.results.length} SHOWN</span>` : ''}
+  </div>`;
+
+  // Results list
+  html += `<div class="panel-body" id="resultsList">`;
+  if (!state.results) {
+    html += `<div class="empty-state"><div class="empty-state-title">NO VARIANTS GENERATED</div>Select a MAP operation, configure fields, and hit FUZZ to generate all legal BER encoding variations.</div>`;
+  } else if (filtered.length === 0) {
+    html += `<div class="empty-state">No variants match current filters.</div>`;
+  } else {
+    for (let i = 0; i < filtered.length; i++) {
+      const r = filtered[i];
+      const isActive = state.activeResultIdx === i;
+      const preview = formatHex(r.encoded.bytes.slice(0,16)) + (r.encoded.bytes.length>16?'…':'');
+      html += `<div class="result-row ${isActive?'active':''}" data-ridx="${i}" style="grid-template-columns:${colTemplate}">
+        ${state.allFieldsMode?`<span style="font-family:var(--font-mono);color:var(--accent-hover);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.field}</span>`:''}
+        <span class="badge badge-accent">${r.tagVar.label.replace(' (DER)','').slice(0,10)}</span>
+        <span class="badge badge-warning">${r.lenVar.label.replace(' (DER)','').slice(0,12)}</span>
+        <span class="badge badge-success">${r.valVar.label.slice(0,14)}</span>
+        <span class="result-hex">${preview}</span>
+        <span class="result-size">${r.size}B</span>
+      </div>`;
+    }
+  }
+  html += `</div>`;
+
+  // Export bar
+  if (state.results) {
+    html += `<div class="results-footer">
+      <button class="btn" onclick="exportData('tsv')">EXPORT TSV</button>
+      <button class="btn" onclick="exportData('json')">EXPORT JSON</button>
+      <button class="btn" onclick="exportData('hex')">EXPORT RAW HEX</button>
+      <span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">${filtered.length} VARIANTS &bull; ${totalBytes} BYTES</span>
+    </div>`;
+  }
+  html += `</div>`;
+
+  // ═══ RIGHT PANEL — INSPECTOR ═══
+  html += `<div class="panel panel-right">
+    <div class="panel-header">VARIANT INSPECTOR</div>
+    <div class="panel-body">`;
+
+  if (!activeResult) {
+    html += `<div class="empty-state" style="font-size:11px">Select a variant from the list to inspect its encoding structure.</div>`;
+  } else {
+    const enc = activeResult.encoded;
+    const b0 = enc.bytes[0];
+    const cls = (b0>>6)&0x03;
+    const cBit = (b0>>5)&0x01;
+    const tNum = b0&0x1f;
+    const classNames = ['UNIVERSAL','APPLICATION','CONTEXT','PRIVATE'];
+    const bits = b0.toString(2).padStart(8,'0');
+
+    html += `<div style="padding:12px">
+      <div class="inspect-label">FIELD</div>
+      <div class="inspect-value">${activeResult.field}</div>
+
+      <div class="inspect-grid">
+        <div class="inspect-cell"><div class="inspect-cell-label">TAG</div><div class="inspect-cell-value" style="color:var(--accent)">${activeResult.tagVar.label}</div></div>
+        <div class="inspect-cell"><div class="inspect-cell-label">LENGTH</div><div class="inspect-cell-value" style="color:var(--warning)">${activeResult.lenVar.label}</div></div>
+        <div class="inspect-cell"><div class="inspect-cell-label">VALUE</div><div class="inspect-cell-value" style="color:var(--success)">${activeResult.valVar.label}</div></div>
+        <div class="inspect-cell"><div class="inspect-cell-label">SIZE</div><div class="inspect-cell-value" style="color:var(--text-secondary)">${activeResult.size} bytes</div></div>
+        <div class="inspect-cell"><div class="inspect-cell-label">EOC</div><div class="inspect-cell-value" style="color:${enc.hasEOC?'var(--critical)':'var(--text-muted)'}">${enc.hasEOC?'YES':'NO'}</div></div>
+        <div class="inspect-cell"><div class="inspect-cell-label">CSTR</div><div class="inspect-cell-value" style="color:${(b0&0x20)?'var(--info)':'var(--text-muted)'}">${(b0&0x20)?'YES':'NO'}</div></div>
+      </div>
+
+      <div class="inspect-label">VARIATION DETAILS</div>
+      <div style="margin-bottom:14px;font-size:11px;line-height:1.7">
+        ${[activeResult.tagVar,activeResult.lenVar,activeResult.valVar].map(v =>
+          `<div><span style="color:var(--text-secondary)">${v.label}:</span> <span style="color:var(--text-muted)">${v.desc}</span></div>`
+        ).join('')}
+      </div>
+
+      <div class="inspect-label" style="color:var(--accent)">TAG OCTETS</div>
+      <div class="hex-display" style="color:var(--accent)">${formatHex(enc.tagBytes)}</div>
+
+      <div class="inspect-label" style="color:var(--warning)">LENGTH OCTETS</div>
+      <div class="hex-display" style="color:var(--warning)">${formatHex(enc.lengthBytes)}${enc.hasEOC?' <span style="color:var(--text-muted)">(INDEFINITE → EOC)</span>':''}</div>
+
+      <div class="inspect-label" style="color:var(--success)">VALUE OCTETS</div>
+      <div class="hex-display" style="color:var(--success)">${enc.valueBytes.length?formatHex(enc.valueBytes):'<span style="color:var(--text-muted)">∅ (empty)</span>'}</div>
+
+      <div class="inspect-label">FULL TLV ENCODING</div>
+      <div class="hex-display">${coloredHexBlock(enc)}</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:var(--accent)"></span>TAG</span>
+        <span><span class="legend-dot" style="background:var(--warning)"></span>LEN</span>
+        <span><span class="legend-dot" style="background:var(--success)"></span>VAL</span>
+        ${enc.hasEOC?'<span><span class="legend-dot" style="background:var(--critical)"></span>EOC</span>':''}
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="inspect-label">TAG BYTE BREAKDOWN</div>
+        <div class="hex-display">
+          <div class="bit-display">
+            ${bits.split('').map((bit,i) => {
+              const c = i<2?'bit-class':i===2?'bit-constr':'bit-tagnum';
+              const gap = (i===1||i===2)?'margin-right:5px;':'';
+              return `<span class="${c}" style="${gap}">${bit}</span>`;
+            }).join('')}
+          </div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:6px">
+            <span class="bit-class">CLASS=${classNames[cls]}</span>&ensp;
+            <span class="bit-constr">C=${cBit}</span>&ensp;
+            <span class="bit-tagnum">TAG=${tNum===31?'LONG':tNum}</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" style="margin-top:4px;width:100%" onclick="navigator.clipboard.writeText('${bytesToHex(enc.bytes)}')">COPY HEX TO CLIPBOARD</button>
+    </div>`;
+  }
+  html += `</div></div>`;
+
+  // Close main grid
+  html += `</div>`;
+
+  } // end fuzzer view else
+
+  document.getElementById('app').innerHTML = html;
+  bindEvents();
+}
+
+function renderTechniquesView() {
+  const t = TECHNIQUES[state.activeTechniqueIdx];
+  const sevColors = { critical: 'var(--critical)', warning: 'var(--warning)', info: 'var(--info)' };
+
+  let html = `<div style="display:grid;grid-template-columns:280px 1fr;height:calc(100vh - 40px);overflow:hidden">`;
+
+  // ─── Left: technique list ───
+  html += `<div class="panel panel-left" style="overflow-y:auto">
+    <div class="panel-header">THE SEVEN WAYS TO HIDE</div>`;
+
+  for (let i = 0; i < TECHNIQUES.length; i++) {
+    const tech = TECHNIQUES[i];
+    const isActive = state.activeTechniqueIdx === i;
+    const sColor = sevColors[tech.severity] || 'var(--text-muted)';
+    html += `
+      <div class="field-item ${isActive?'active':''}" data-tidx="${i}" style="cursor:pointer;border-left-color:${isActive?sColor:'transparent'}">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:var(--font-mono);font-size:18px;font-weight:700;color:${sColor};min-width:22px">${tech.id}</span>
+          <div>
+            <div class="field-name">${tech.name}</div>
+            <div class="field-meta" style="margin-top:3px">
+              <span class="badge badge-${tech.severity}">${tech.layer}</span>
+              <span class="badge badge-muted">${tech.year}</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+  html += `</div>`;
+
+  // ─── Right: technique detail ───
+  html += `<div style="overflow-y:auto;padding:0">`;
+
+  // Header
+  html += `<div style="padding:20px 24px 16px;border-bottom:1px solid var(--border-subtle)">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <span style="font-family:var(--font-mono);font-size:28px;font-weight:700;color:${sevColors[t.severity]}">${t.id}</span>
+      <div>
+        <div style="font-size:18px;font-weight:600;color:var(--text-primary)">${t.name}</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">${t.source}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:12px">
+      <span class="badge badge-${t.severity}">${t.severity.toUpperCase()}</span>
+      <span class="badge badge-info">${t.layer}</span>
+      <span class="badge badge-muted">${t.year}</span>
+    </div>
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.65">${t.summary}</div>
+  </div>`;
+
+  // Normal vs Bypass comparison
+  html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border-subtle);margin:0">`;
+
+  // Normal
+  html += `<div style="background:var(--bg-surface);padding:16px 20px">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--success);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">✓ NORMAL ENCODING</div>
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;line-height:1.5">${t.normal.label}</div>
+    <div style="font-family:var(--font-mono);font-size:13px;color:var(--success);background:var(--bg-elevated);padding:10px 12px;border-radius:2px;margin-bottom:12px;letter-spacing:1px">${t.normal.hex}</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      ${t.normal.annotated.map(a => `
+        <div style="display:flex;gap:10px;align-items:baseline;font-size:11px">
+          <span class="${a.color}" style="font-family:var(--font-mono);min-width:90px;letter-spacing:0.5px">${a.bytes}</span>
+          <span style="color:var(--text-muted)">${a.note}</span>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+
+  // Bypass
+  html += `<div style="background:var(--bg-surface);padding:16px 20px">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--critical);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">✗ BYPASS ENCODING</div>
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;line-height:1.5">${t.bypass.label}</div>
+    <div style="font-family:var(--font-mono);font-size:13px;color:var(--critical);background:var(--bg-elevated);padding:10px 12px;border-radius:2px;margin-bottom:12px;letter-spacing:1px">${t.bypass.hex}</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      ${t.bypass.annotated.map(a => `
+        <div style="display:flex;gap:10px;align-items:baseline;font-size:11px">
+          <span class="${a.color}" style="font-family:var(--font-mono);min-width:140px;letter-spacing:0.5px">${a.bytes}</span>
+          <span style="color:var(--text-muted)">${a.note}</span>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+
+  html += `</div>`; // close grid
+
+  // Insight box
+  html += `<div style="padding:16px 20px;border-top:1px solid var(--border-subtle)">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--accent);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">KEY INSIGHT</div>
+    <div style="font-size:13px;color:var(--text-primary);line-height:1.7;padding:12px 16px;background:var(--accent-muted);border-left:3px solid var(--accent);border-radius:2px">${t.insight}</div>
+  </div>`;
+
+  // Timeline context for technique 7
+  if (t.id === 7) {
+    html += `<div style="padding:0 20px 20px">
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--warning);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px">COMMIT ARCHAEOLOGY</div>
+      <div style="display:flex;flex-direction:column;gap:1px">
+        ${[
+          { date: 'Mar 2020', desc: 'FTSExtension introduced — billing/attribution layer with OID 2.16.756.5.40', color: 'var(--info)' },
+          { date: 'Aug 16 2020', desc: 'flag65711 introduced — injects empty tags [5],[6],[7],[11]. Contains bug: a5 assigned tag 6 instead of 5', color: 'var(--warning)' },
+          { date: 'Sep 4 2020', desc: 'unknownMapOpen2/3 + skipTypeByte added — "custom ericsson fields" commit', color: 'var(--critical)' },
+          { date: 'Sep 7 2020', desc: 'Merge from private GitLab to public GitHub', color: 'var(--text-muted)' },
+          { date: 'Sep 17 2020', desc: 'Tag numbering corrected (6→5), copy-paste bug fixed — commit message: "work"', color: 'var(--critical)' },
+        ].map(e => `
+          <div style="display:grid;grid-template-columns:100px 1fr;gap:12px;padding:8px 12px;background:var(--bg-elevated);border-left:3px solid ${e.color}">
+            <span style="font-family:var(--font-mono);font-size:10px;color:${e.color}">${e.date}</span>
+            <span style="font-size:11px;color:var(--text-secondary);line-height:1.5">${e.desc}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }
+
+  html += `</div>`; // close right
+  html += `</div>`; // close grid
+  return html;
+}
+
+function renderThesisView() {
+  const th = THESIS_ITEMS[state.activeThesisIdx];
+
+  // Generate the normal and bypass encodings live
+  const normalEnc = encodeTLV(th.field, 'tag-minimal', 'len-minimal', 'val-normal');
+  const bypassEnc = encodeTLV(th.field, th.tagVar, th.lenVar, th.valVar);
+
+  let html = `<div style="display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 40px);overflow:hidden">`;
+
+  // ─── Left: thesis item list ───
+  html += `<div class="panel panel-left" style="overflow-y:auto">
+    <div class="panel-header">WHAT HASN'T BEEN TRIED YET</div>
+    <div style="padding:10px 12px;border-bottom:1px solid var(--border-subtle)">
+      <div style="font-size:11px;color:var(--text-secondary);line-height:1.6">Every technique follows three steps: find a legal BER encoding option that is never used in normal traffic. Apply it to a security-critical field. Test whether the firewall chokes while the end node accepts it.</div>
+    </div>`;
+
+  for (let i = 0; i < THESIS_ITEMS.length; i++) {
+    const item = THESIS_ITEMS[i];
+    const isActive = state.activeThesisIdx === i;
+    html += `
+      <div class="field-item ${isActive?'active':''}" data-thidx="${i}" style="cursor:pointer;border-left-color:${isActive?'var(--warning)':'transparent'}">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--warning);min-width:22px">${item.id}</span>
+          <div>
+            <div class="field-name">${item.name}</div>
+            <div class="field-meta" style="margin-top:3px">
+              <span class="badge badge-warning">UNTRIED</span>
+              <span class="badge badge-muted">${bypassEnc.bytes.length}B output</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  html += `<div style="padding:12px;border-top:1px solid var(--border-subtle)">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">TARGET FIELD</div>
+    <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">
+      <span style="color:var(--accent);font-family:var(--font-mono)">ProvideSubscriberInfo</span> → <span style="font-family:var(--font-mono);color:var(--success)">IMSI</span><br>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">082143658709f1 (BCD)</span>
+    </div>
+  </div>`;
+  html += `</div>`;
+
+  // ─── Right: live demonstration ───
+  html += `<div style="overflow-y:auto;padding:0">`;
+
+  // Header with quote
+  html += `<div style="padding:20px 24px 16px;border-bottom:1px solid var(--border-subtle)">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <span style="font-family:var(--font-mono);font-size:28px;font-weight:700;color:var(--warning)">${th.id}</span>
+      <div>
+        <div style="font-size:18px;font-weight:600;color:var(--text-primary)">${th.name}</div>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <span class="badge badge-warning">UNTRIED</span>
+          <span class="badge badge-muted">BER SPEC LEGAL</span>
+          <span class="badge badge-info">LIVE ENCODING</span>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.65;font-style:italic;padding:10px 14px;border-left:3px solid var(--warning);background:var(--warning-muted);border-radius:2px">"${th.quote}"</div>
+    <div style="font-size:13px;color:var(--text-primary);line-height:1.65;margin-top:10px;padding:10px 14px;border-left:3px solid var(--critical);background:var(--critical-muted);border-radius:2px">${th.question}</div>
+  </div>`;
+
+  // Live hex comparison
+  html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border-subtle)">`;
+
+  // Normal encoding
+  html += `<div style="background:var(--bg-surface);padding:16px 20px">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--success);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">✓ NORMAL ENCODING (DER)</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">Tag: minimal &bull; Length: minimal &bull; Value: normal</div>
+    <div style="font-family:var(--font-mono);font-size:14px;background:var(--bg-elevated);padding:12px;border-radius:2px;margin-bottom:10px;line-height:2;word-break:break-all">`;
+
+  // Color the normal encoding
+  let ni = 0;
+  for (const b of normalEnc.tagBytes) { html += `<span class="hex-tag">${b.toString(16).padStart(2,'0').toUpperCase()}</span> `; ni++; }
+  for (const b of normalEnc.lengthBytes) { html += `<span class="hex-len">${b.toString(16).padStart(2,'0').toUpperCase()}</span> `; ni++; }
+  for (const b of normalEnc.valueBytes) { html += `<span class="hex-val">${b.toString(16).padStart(2,'0').toUpperCase()}</span> `; ni++; }
+  html += `</div>
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted)">${normalEnc.bytes.length} bytes total</div>
+  </div>`;
+
+  // Bypass encoding
+  html += `<div style="background:var(--bg-surface);padding:16px 20px">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--critical);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">✗ EVASION ENCODING (BER LEGAL)</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">Tag: ${th.tagVar.replace('tag-','')} &bull; Length: ${th.lenVar.replace('len-','')} &bull; Value: ${th.valVar.replace('val-','')}</div>
+    <div style="font-family:var(--font-mono);font-size:14px;background:var(--bg-elevated);padding:12px;border-radius:2px;margin-bottom:10px;line-height:2;word-break:break-all">`;
+
+  // Color the bypass encoding
+  for (const b of bypassEnc.tagBytes) { html += `<span class="hex-eoc">${b.toString(16).padStart(2,'0').toUpperCase()}</span> `; }
+  for (const b of bypassEnc.lengthBytes) { html += `<span class="hex-len">${b.toString(16).padStart(2,'0').toUpperCase()}</span> `; }
+  for (const b of bypassEnc.valueBytes) { html += `<span class="hex-val">${b.toString(16).padStart(2,'0').toUpperCase()}</span> `; }
+  if (bypassEnc.hasEOC) { html += `<span class="hex-eoc">00 00</span> `; }
+  html += `</div>
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted)">${bypassEnc.bytes.length} bytes total (${bypassEnc.bytes.length - normalEnc.bytes.length >= 0 ? '+' : ''}${bypassEnc.bytes.length - normalEnc.bytes.length} overhead)</div>
+  </div>`;
+
+  html += `</div>`; // close grid
+
+  // Explanation
+  html += `<div style="padding:16px 20px;border-top:1px solid var(--border-subtle)">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--accent);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">HOW IT WORKS</div>
+    <div style="font-size:13px;color:var(--text-primary);line-height:1.7;padding:12px 16px;background:var(--accent-muted);border-left:3px solid var(--accent);border-radius:2px">${th.explain}</div>
+  </div>`;
+
+  // Byte-level diff
+  html += `<div style="padding:0 20px 16px">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px">BYTE-LEVEL BREAKDOWN</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle);border-radius:2px;overflow:hidden">
+      <div style="background:var(--bg-elevated);padding:8px 10px">
+        <div style="font-family:var(--font-mono);font-size:8px;color:var(--accent);text-transform:uppercase;letter-spacing:1px">TAG</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);margin-top:4px">${formatHex(bypassEnc.tagBytes)}</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:2px">${bypassEnc.tagBytes.length} byte${bypassEnc.tagBytes.length>1?'s':''} (normal: ${normalEnc.tagBytes.length})</div>
+      </div>
+      <div style="background:var(--bg-elevated);padding:8px 10px">
+        <div style="font-family:var(--font-mono);font-size:8px;color:var(--warning);text-transform:uppercase;letter-spacing:1px">LENGTH</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-primary);margin-top:4px">${formatHex(bypassEnc.lengthBytes)}${bypassEnc.hasEOC?' + EOC':''}</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:2px">${bypassEnc.lengthBytes.length} byte${bypassEnc.lengthBytes.length>1?'s':''} (normal: ${normalEnc.lengthBytes.length})${bypassEnc.hasEOC?' — indefinite':''}</div>
+      </div>
+      <div style="background:var(--bg-elevated);padding:8px 10px">
+        <div style="font-family:var(--font-mono);font-size:8px;color:var(--success);text-transform:uppercase;letter-spacing:1px">VALUE</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-primary);margin-top:4px;word-break:break-all;max-height:60px;overflow-y:auto">${formatHex(bypassEnc.valueBytes) || '∅'}</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:2px">${bypassEnc.valueBytes.length} byte${bypassEnc.valueBytes.length!==1?'s':''} (normal: ${normalEnc.valueBytes.length})</div>
+      </div>
+    </div>
+  </div>`;
+
+  // Core thesis callout
+  html += `<div style="padding:0 20px 20px">
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.7;padding:14px 18px;background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:2px">
+      <span style="color:var(--warning);font-weight:600">The pattern:</span> find a BER encoding option that is legal but never used in normal traffic. Apply it to a security-critical field. Test whether the firewall chokes while the end node accepts it.<br><br>
+      <span style="color:var(--text-muted)">The protocol provides the ammunition. Implementation gaps provide the targets. And BER's forty-year-old encoding flexibility ensures the ammunition will not run out before the firewalls catch up.</span>
+    </div>
+  </div>`;
+
+  html += `</div>`; // close right
+  html += `</div>`; // close grid
+  return html;
+}
+
+function bindEvents() {
+  // Tab switcher
+  const tabFuzzer = document.getElementById('tabFuzzer');
+  const tabTechniques = document.getElementById('tabTechniques');
+  if (tabFuzzer) tabFuzzer.onclick = () => { state.viewMode = 'fuzzer'; render(); };
+  if (tabTechniques) tabTechniques.onclick = () => { state.viewMode = 'techniques'; render(); };
+
+  const tabThesis = document.getElementById('tabThesis');
+  if (tabThesis) tabThesis.onclick = () => { state.viewMode = 'thesis'; render(); };
+
+  // Technique selection
+  document.querySelectorAll('[data-tidx]').forEach(el => {
+    el.onclick = () => { state.activeTechniqueIdx = parseInt(el.dataset.tidx); render(); };
+  });
+
+  // Thesis item selection
+  document.querySelectorAll('[data-thidx]').forEach(el => {
+    el.onclick = () => { state.activeThesisIdx = parseInt(el.dataset.thidx); render(); };
+  });
+
+  // Fuzzer-specific bindings (only when in fuzzer mode)
+  if (state.viewMode !== 'fuzzer') return;
+
+  const opSel = document.getElementById('opSelect');
+  if (opSel) opSel.onchange = e => { state.selectedOp = e.target.value; state.selectedFieldIdx = 0; state.results = null; state.activeResultIdx = null; render(); };
+
+  const allToggle = document.getElementById('allFieldsToggle');
+  if (allToggle) allToggle.onchange = e => { state.allFieldsMode = e.target.checked; render(); };
+
+  const reqFilter = document.getElementById('fieldReqFilter');
+  if (reqFilter) reqFilter.onchange = e => { state.fieldReqFilter = e.target.value; render(); };
+
+  document.querySelectorAll('.field-item').forEach(el => {
+    el.onclick = () => { state.selectedFieldIdx = parseInt(el.dataset.fidx); if (!state.allFieldsMode) { state.results = null; state.activeResultIdx = null; } render(); };
+  });
+
+  const field = getField();
+  const fkey = `${state.selectedOp}:${field.name}`;
+  const fmt = getFieldFormat(field);
+
+  // Mode toggle buttons
+  const modeHumanBtn = document.getElementById('modeHumanBtn');
+  const modeHexBtn = document.getElementById('modeHexBtn');
+  if (modeHumanBtn) modeHumanBtn.onclick = () => { state.inputMode[fkey] = 'human'; render(); };
+  if (modeHexBtn) modeHexBtn.onclick = () => { state.inputMode[fkey] = 'hex'; render(); };
+
+  // Human-readable input (MSISDN / IMSI)
+  const humanInput = document.getElementById('fieldHumanInput');
+  if (humanInput) {
+    humanInput.oninput = e => {
+      const val = e.target.value;
+      state.humanValues[fkey] = val;
+      // Auto-convert to hex
+      const converted = humanToHex(val, fmt);
+      if (converted) {
+        setFieldHex(state.selectedOp, field.name, converted);
+      }
+      // Soft re-render just the BCD preview (avoid full re-render on every keystroke)
+      const previewEl = humanInput.parentElement.querySelector('[style*="BCD hex"]');
+      // Full render is fine for correctness
+    };
+    // Focus preservation: don't re-render on every key, just update state
+    humanInput.onblur = () => render();
+    humanInput.onkeydown = e => { if (e.key === 'Enter') render(); };
+  }
+
+  // Hex input
+  const hexInput = document.getElementById('fieldHexInput');
+  if (hexInput) hexInput.oninput = e => {
+    const cleaned = e.target.value.replace(/[^0-9a-fA-F]/g,'');
+    setFieldHex(state.selectedOp, field.name, cleaned);
+    // Also update human value for display
+    if (fmt !== 'hex') {
+      const h = hexToHuman(cleaned, fmt);
+      if (h) state.humanValues[fkey] = h;
+    }
+  };
+
+  const fuzzBtn = document.getElementById('fuzzBtn');
+  if (fuzzBtn) fuzzBtn.onclick = doGenerate;
+
+  const ft = document.getElementById('filterTag');
+  const fl = document.getElementById('filterLen');
+  const fv = document.getElementById('filterVal');
+  if (ft) ft.onchange = e => { state.filterTag = e.target.value; state.activeResultIdx = null; render(); };
+  if (fl) fl.onchange = e => { state.filterLen = e.target.value; state.activeResultIdx = null; render(); };
+  if (fv) fv.onchange = e => { state.filterVal = e.target.value; state.activeResultIdx = null; render(); };
+
+  document.querySelectorAll('.result-row').forEach(el => {
+    el.onclick = () => { state.activeResultIdx = parseInt(el.dataset.ridx); render(); };
+  });
+}
+
+// Expose export for inline onclick
+window.exportData = exportData;
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,1342 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presenter · 40 Years of Encoding Flexibility</title>
+<style>
+/* ============================================================
+   40 Years of Encoding Flexibility — deck stylesheet
+   Self-contained reproduction of the Applied Computing deck system.
+   ============================================================ */
+
+:root{
+  --ac-red:   #e9311a;
+  --ac-red-deep:#790000;
+  --ac-blue:  #3d7dff;
+  --ac-green: #21c07a;
+
+  --bg:        #101013;
+  --bg-deep:   #0b0b0e;
+  --bg-black:  #060607;
+  --bg-card:   #17171c;
+  --bg-card-2: #1d1d24;
+
+  --text-primary: #f4f4f6;
+  --text:      #d7d7dd;
+  --muted:     #8a8a95;
+  --line:      #2a2a32;
+
+  --mono: "SFMono-Regular", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+  --d-hero: 300px;
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+
+.stage-root{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---- the 16:9 stage: everything scales from a 1920x1080 canvas ---- */
+.deck-stage{
+  position:relative;
+  width:1920px;
+  height:1080px;
+  transform-origin:top left;
+}
+
+.slide{
+  position:absolute;
+  inset:0;
+  width:1920px;
+  height:1080px;
+  display:none;
+  background:
+    radial-gradient(1200px 700px at 78% -10%, rgba(233,49,26,0.06), transparent 60%),
+    var(--bg);
+  overflow:hidden;
+}
+.slide.deep{ background:
+    radial-gradient(1100px 650px at 82% -8%, rgba(61,125,255,0.07), transparent 60%),
+    var(--bg-deep); }
+.slide.black{ background:
+    radial-gradient(900px 600px at 50% 120%, rgba(233,49,26,0.05), transparent 55%),
+    var(--bg-black); }
+.slide.is-active{ display:block; }
+
+/* faint grid texture on every slide */
+.slide::before{
+  content:"";
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size:64px 64px;
+  pointer-events:none;
+}
+
+.pad{
+  position:relative;
+  height:100%;
+  padding:96px 120px;
+  display:flex;
+  flex-direction:column;
+  z-index:2;
+}
+.pad.center{ justify-content:center; }
+.items-center{ align-items:center; }
+.text-center{ text-align:center; }
+
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding-bottom:20px; margin-bottom:8px;
+  border-bottom:1px solid var(--line);
+}
+
+/* ---- layout helpers ---- */
+.row{ display:flex; flex-direction:row; }
+.col{ display:flex; flex-direction:column; }
+.grow{ flex:1 1 auto; }
+.justify-center{ justify-content:center; }
+.justify-between{ justify-content:space-between; }
+.items-start{ align-items:flex-start; }
+.items-stretch{ align-items:stretch; }
+.items-baseline{ align-items:baseline; }
+.gap-3{ gap:12px; } .gap-4{ gap:16px; } .gap-5{ gap:20px; } .gap-6{ gap:24px; }
+.gap-8{ gap:32px; } .gap-10{ gap:40px; } .gap-12{ gap:48px; } .gap-16{ gap:64px; }
+.mt-2{ margin-top:8px; } .mt-3{ margin-top:12px; } .mt-4{ margin-top:16px; }
+.mt-6{ margin-top:24px; } .mt-8{ margin-top:32px; } .mt-10{ margin-top:40px; }
+.mt-12{ margin-top:48px; } .mt-16{ margin-top:64px; }
+.maxw-1100{ max-width:1100px; } .maxw-1500{ max-width:1500px; }
+
+/* ---- typography ---- */
+.eyebrow{
+  font-family:var(--mono);
+  font-size:22px; letter-spacing:2pt; text-transform:uppercase;
+  color:var(--ac-red); font-weight:600;
+}
+.eyebrow.muted{ color:var(--muted); }
+.act-tag{
+  font-family:var(--mono); font-size:20px; letter-spacing:1.5pt;
+  text-transform:uppercase; color:var(--muted);
+  padding:6px 14px; border:1px solid var(--line); border-radius:4px;
+}
+.title{
+  font-size:64px; line-height:1.08; font-weight:800;
+  letter-spacing:-1.5px; color:var(--text-primary);
+}
+.title.big{ font-size:92px; letter-spacing:-3px; line-height:1.02; }
+.subtitle{ font-size:40px; font-weight:500; color:var(--text); line-height:1.2; }
+.lead{ font-size:34px; line-height:1.4; color:var(--text); font-weight:400; }
+.body{ font-size:28px; line-height:1.45; color:var(--text); }
+.byte-label{
+  font-family:var(--mono); font-size:22px; color:var(--muted);
+  letter-spacing:.5pt; text-align:center; line-height:1.35;
+}
+
+.mono{ font-family:var(--mono); }
+.white{ color:var(--text-primary); }
+.muted{ color:var(--muted); }
+.red{ color:var(--ac-red); }
+strong{ color:var(--text-primary); font-weight:700; }
+strong.white{ color:var(--text-primary); }
+strong.red{ color:var(--ac-red); }
+code{
+  font-family:var(--mono); font-size:.92em;
+  background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:4px;
+  color:var(--text-primary);
+}
+
+/* ---- hex byte chips ---- */
+.hexrow{ display:flex; flex-direction:row; align-items:center; gap:16px; }
+.byte{
+  font-family:var(--mono); font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--bg-card-2); border:1px solid var(--line); border-radius:8px;
+  color:var(--text-primary); line-height:1;
+}
+.byte.xs{ font-size:30px; padding:12px 14px; min-width:64px; }
+.byte.sm{ font-size:44px; padding:16px 20px; min-width:92px; }
+.byte.md{ font-size:64px; padding:22px 28px; min-width:130px; }
+.byte.lg{ font-size:120px; padding:28px 36px; min-width:220px; }
+.byte.ok{ border-color:var(--ac-green); color:#c8f7e2; }
+.byte.evil{ border-color:var(--ac-red); color:#ffd9d2; background:rgba(233,49,26,0.10); }
+.byte.ghost{ border-style:dashed; color:var(--muted); background:transparent; }
+
+/* ---- panels ---- */
+.panel{
+  background:var(--bg-card); border:1px solid var(--line);
+  border-radius:14px; padding:32px 34px;
+}
+.panel.accent{ border-left:3px solid var(--ac-red); }
+.panel-title{
+  font-size:30px; font-weight:700; color:var(--text-primary);
+  margin-bottom:6px; letter-spacing:-.5px;
+}
+
+/* ---- rule rows (Act VI) ---- */
+.rule{ display:flex; gap:28px; align-items:flex-start; padding:14px 0; }
+.rule .rn{
+  font-family:var(--mono); font-size:52px; font-weight:700;
+  color:var(--ac-red); line-height:1; min-width:80px;
+}
+.rule .rh{ font-size:40px; font-weight:700; color:var(--text-primary); letter-spacing:-1px; }
+.rule .rd{ font-size:27px; color:var(--text); margin-top:8px; line-height:1.4; }
+
+/* ---- verdict chips ---- */
+.verdict{
+  font-family:var(--mono); font-size:26px; padding:16px 26px; border-radius:10px;
+  background:rgba(255,255,255,0.05); border:1px solid var(--line); color:var(--text);
+}
+.verdict.pass{ color:var(--muted); }
+
+/* ---- node boxes (split-path) ---- */
+.node{ background:var(--bg-card); border:1px solid var(--line); border-radius:12px; padding:22px 26px; }
+.node .node-kind{ font-family:var(--mono); font-size:18px; letter-spacing:1.5pt; text-transform:uppercase; color:var(--muted); display:block; }
+.node .node-name{ font-size:30px; font-weight:700; color:var(--text-primary); display:block; margin-top:4px; }
+.node.firewall{ border-left:3px solid var(--ac-red); }
+.node.endnode{ border-left:3px solid var(--ac-green); }
+
+/* ---- commit timeline (Act IV) ---- */
+.commits{ display:flex; flex-direction:column; gap:0; width:100%; }
+.commit{
+  display:grid; grid-template-columns:340px 1fr; gap:40px;
+  padding:26px 0; border-bottom:1px solid var(--line);
+  align-items:start;
+}
+.commit:last-child{ border-bottom:none; }
+.commit .when{
+  font-family:var(--mono); font-size:38px; font-weight:700; color:var(--text-primary);
+  line-height:1.1; display:flex; flex-direction:column;
+}
+.commit .when.red{ color:var(--ac-red); }
+.commit .when small{ font-size:20px; font-weight:400; color:var(--muted); margin-top:8px; letter-spacing:.5pt; }
+.commit .what{ font-size:28px; line-height:1.4; color:var(--text); }
+
+/* ---- radar (Layla) ---- */
+.radar{
+  position:relative; width:420px; height:420px; flex-shrink:0;
+  border:1px solid var(--line); border-radius:50%;
+  background:radial-gradient(circle at center, rgba(233,49,26,0.05), transparent 70%);
+}
+.crosshair{ position:absolute; background:var(--line); }
+.crosshair.h{ left:0; right:0; top:50%; height:1px; }
+.crosshair.v{ top:0; bottom:0; left:50%; width:1px; }
+.grid-ring{ position:absolute; inset:70px; border:1px solid var(--line); border-radius:50%; }
+.grid-ring.r2{ inset:140px; } .grid-ring.r3{ inset:0; }
+.pin{
+  position:absolute; left:calc(50% + 60px); top:calc(50% - 40px);
+  width:18px; height:18px; background:var(--ac-red); border-radius:50%;
+  box-shadow:0 0 0 6px rgba(233,49,26,0.25);
+}
+.ping{
+  position:absolute; left:calc(50% + 69px); top:calc(50% - 31px);
+  width:0; height:0; border-radius:50%; border:2px solid var(--ac-red);
+  animation:ping 3s ease-out infinite; animation-delay:var(--d,0s);
+}
+@keyframes ping{ 0%{ width:0; height:0; opacity:.9; transform:translate(0,0);} 100%{ width:260px; height:260px; opacity:0; transform:translate(-130px,-130px);} }
+
+/* ---- timeline (Act III) ---- */
+.timeline{ position:relative; width:100%; }
+.timeline .track{ position:absolute; left:0; right:0; top:46px; height:2px; background:var(--line); }
+.timeline .fill{ height:100%; width:100%; background:linear-gradient(90deg,var(--ac-red),transparent); transform-origin:left; }
+.tl-points{ display:flex; justify-content:space-between; position:relative; }
+.tl-point{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+.tl-point .yr{ font-family:var(--mono); font-size:26px; font-weight:700; color:var(--text-primary); }
+.tl-point .dot{ width:16px; height:16px; border-radius:50%; background:var(--ac-red); }
+.tl-point .lbl{ font-size:20px; color:var(--muted); text-align:center; max-width:220px; }
+
+.draw{ stroke-dasharray:var(--len); stroke-dashoffset:var(--len); }
+
+/* ---- source cards ---- */
+img.logo{ height:44px; }
+
+/* ============================================================
+   ENTRANCE ANIMATIONS
+   Only run on the active slide, and only when the stage is not
+   in "static" (thumbnail) mode.
+   ============================================================ */
+.deck-stage:not(.static) .slide.is-active .anim{ animation:rise .7s cubic-bezier(.2,.7,.2,1) both; animation-delay:var(--d,0s); }
+.deck-stage:not(.static) .slide.is-active .anim-fade{ animation:fade .9s ease both; animation-delay:var(--d,0s); }
+.deck-stage:not(.static) .slide.is-active .anim-pop{ animation:pop .6s cubic-bezier(.2,.8,.2,1) both; animation-delay:var(--d,0s); }
+.deck-stage:not(.static) .slide.is-active .anim-byte{ animation:byte .55s cubic-bezier(.2,.8,.2,1) both; animation-delay:var(--d,0s); }
+.deck-stage:not(.static) .slide.is-active .anim-glow{ animation:glow 2.4s ease-in-out infinite; }
+.deck-stage:not(.static) .slide.is-active .anim-wipe{ animation:wipe 1.1s cubic-bezier(.4,0,.2,1) both; animation-delay:var(--d,0s); }
+.deck-stage:not(.static) .slide.is-active .draw{ animation:drawline 1s ease forwards; animation-delay:var(--d,0s); }
+.deck-stage:not(.static) .slide.is-active .caret{ animation:blink 1s step-end infinite; }
+
+@keyframes rise{ from{ opacity:0; transform:translateY(26px);} to{ opacity:1; transform:none;} }
+@keyframes fade{ from{ opacity:0;} to{ opacity:1;} }
+@keyframes pop{ from{ opacity:0; transform:scale(.9);} to{ opacity:1; transform:scale(1);} }
+@keyframes byte{ from{ opacity:0; transform:translateY(16px) scale(.96);} to{ opacity:1; transform:none;} }
+@keyframes glow{ 0%,100%{ box-shadow:0 0 0 rgba(233,49,26,0);} 50%{ box-shadow:0 0 34px rgba(233,49,26,0.45);} }
+@keyframes wipe{ from{ transform:scaleX(0);} to{ transform:scaleX(1);} }
+@keyframes drawline{ to{ stroke-dashoffset:0; } }
+@keyframes blink{ 50%{ opacity:0; } }
+
+/* static mode: reveal everything, no motion (for thumbnails/console preview) */
+.deck-stage.static .anim,
+.deck-stage.static .anim-fade,
+.deck-stage.static .anim-pop,
+.deck-stage.static .anim-byte,
+.deck-stage.static .anim-wipe{ opacity:1 !important; transform:none !important; animation:none !important; }
+.deck-stage.static .draw{ stroke-dashoffset:0 !important; }
+.deck-stage.static .slide{ display:block; }
+
+@media (prefers-reduced-motion: reduce){
+  .deck-stage .slide.is-active *{ animation-duration:.001s !important; }
+}
+
+/* ---------- presenter console chrome ---------- */
+html,body{height:100%;background:#0b0b0e;color:var(--text);font-family:var(--sans);}
+.wrap{display:flex;flex-direction:column;height:100vh;}
+.bar{display:flex;align-items:center;gap:16px;padding:12px 18px;border-bottom:1px solid var(--line);
+  background:#101013;flex-shrink:0;}
+.bar h1{font-size:18px;font-weight:700;color:var(--text-primary);letter-spacing:-.3px;}
+.bar .sub{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.5pt;}
+.spacer{flex:1;}
+.btn{font-family:var(--mono);font-size:13px;letter-spacing:.5pt;color:var(--text-primary);
+  background:var(--bg-card-2);border:1px solid var(--line);border-radius:7px;
+  padding:9px 15px;cursor:pointer;transition:.15s;white-space:nowrap;}
+.btn:hover{border-color:var(--ac-red);background:#20141470;}
+.btn.primary{background:var(--ac-red);border-color:var(--ac-red);color:#fff;font-weight:700;}
+.btn.primary:hover{background:#c9260f;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.pill{font-family:var(--mono);font-size:13px;color:var(--muted);
+  border:1px solid var(--line);border-radius:20px;padding:6px 13px;}
+.pill b{color:var(--text-primary);}
+.dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;margin-right:6px;vertical-align:middle;}
+.dot.live{background:var(--ac-green);box-shadow:0 0 8px var(--ac-green);}
+
+.main{display:grid;grid-template-columns:300px 1fr;gap:0;flex:1;min-height:0;}
+
+/* thumbnails rail */
+.rail{border-right:1px solid var(--line);overflow-y:auto;background:#08080b;padding:12px;}
+.rail::-webkit-scrollbar{width:10px;}
+.rail::-webkit-scrollbar-thumb{background:#26262e;border-radius:6px;}
+.thumb{position:relative;border:2px solid transparent;border-radius:8px;overflow:hidden;
+  cursor:pointer;margin-bottom:12px;background:#000;}
+.thumb.active{border-color:var(--ac-red);}
+.thumb .frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#060607;}
+.thumb .scaler{position:absolute;top:0;left:0;width:1920px;height:1080px;transform-origin:top left;}
+.thumb .meta{display:flex;justify-content:space-between;align-items:center;
+  padding:6px 9px;font-family:var(--mono);font-size:11px;color:var(--muted);
+  background:#101013;border-top:1px solid var(--line);}
+.thumb.active .meta{color:var(--text-primary);}
+.thumb .num{color:var(--ac-red);font-weight:700;}
+.thumb .act{opacity:.7;text-transform:uppercase;letter-spacing:.5pt;font-size:10px;}
+
+/* right column: preview + notes */
+.right{display:flex;flex-direction:column;min-height:0;}
+.previews{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px 18px;border-top:1px solid var(--line);flex-shrink:0;}
+.pv{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.pv .lab{font-family:var(--mono);font-size:12px;letter-spacing:1pt;text-transform:uppercase;color:var(--muted);}
+.pv .lab b{color:var(--ac-red);}
+.pv .frame{position:relative;width:100%;aspect-ratio:16/9;border:1px solid var(--line);
+  border-radius:10px;overflow:hidden;background:#060607;}
+.pv .scaler{position:absolute;top:0;left:0;width:1920px;height:1080px;transform-origin:top left;}
+.pv.next .frame{opacity:.75;}
+
+.notes{flex:1;min-height:0;overflow-y:auto;padding:22px 30px;}
+.notes::-webkit-scrollbar{width:12px;}
+.notes::-webkit-scrollbar-thumb{background:#26262e;border-radius:6px;}
+.notes .nlabel{font-family:var(--mono);font-size:13px;letter-spacing:1.5pt;text-transform:uppercase;
+  color:var(--ac-red);margin-bottom:14px;}
+.notes .ntext{font-size:calc(15px * var(--nscale,1.4));line-height:1.6;color:var(--text-primary);max-width:1100px;}
+.notes .ntext.small{color:var(--text);}
+
+/* footer controls */
+.foot{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid var(--line);
+  background:#101013;flex-shrink:0;}
+.timer{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--text-primary);letter-spacing:1pt;}
+.timer.warn{color:#ffb020;} .timer.over{color:var(--ac-red);}
+.foot .lil{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.range{flex:1;display:flex;align-items:center;gap:10px;}
+input[type=range]{flex:1;accent-color:var(--ac-red);}
+.kbd{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);
+  border-radius:4px;padding:2px 7px;}
+
+/* splash when stage not yet open */
+.splash{position:fixed;inset:0;background:rgba(6,6,7,.94);display:flex;align-items:center;
+  justify-content:center;z-index:50;}
+.splash .card{max-width:560px;text-align:center;padding:44px;border:1px solid var(--line);
+  border-radius:16px;background:var(--bg-card);}
+.splash h2{font-size:34px;font-weight:800;letter-spacing:-1px;color:var(--text-primary);margin-bottom:10px;}
+.splash p{font-size:17px;line-height:1.5;color:var(--text);margin-bottom:8px;}
+.splash .hexrow{justify-content:center;margin:24px 0;}
+.hide{display:none!important;}
+
+@media (max-width:900px){
+  .main{grid-template-columns:1fr;} .rail{display:none;}
+  .previews{grid-template-columns:1fr;}
+}
+</style></head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div class="hexrow" style="gap:8px;">
+      <span class="byte" style="font-size:16px;padding:6px 9px;min-width:auto;border-color:var(--ac-red);color:#ffd9d2;background:rgba(233,49,26,.1);">9F</span>
+      <span class="byte" style="font-size:16px;padding:6px 9px;min-width:auto;border-color:var(--ac-red);color:#ffd9d2;background:rgba(233,49,26,.1);">00</span>
+    </div>
+    <div>
+      <h1>40 Years of Encoding Flexibility</h1>
+      <div class="sub">Presenter console · BSides Brisbane</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill"><span class="dot" id="livedot"></span><span id="livetxt">stage closed</span></span>
+    <span class="pill">slide <b id="posnow">1</b> / <span id="postot">51</span></span>
+    <button class="btn primary" id="openStage">Open stage window</button>
+  </div>
+
+  <div class="main">
+    <div class="rail" id="rail"></div>
+
+    <div class="right">
+      <div class="notes" id="notes">
+        <div class="nlabel">Script · <b id="curlabel">—</b></div>
+        <div class="ntext" id="ntext"></div>
+      </div>
+      <div class="previews">
+        <div class="pv">
+          <div class="lab">Now showing</div>
+          <div class="frame"><div class="scaler" id="pvCur"></div></div>
+        </div>
+        <div class="pv next">
+          <div class="lab">Up next · <span id="nextlabel">—</span></div>
+          <div class="frame"><div class="scaler" id="pvNext"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <button class="btn" id="prevBtn">‹ Prev</button>
+    <button class="btn primary" id="nextBtn">Next ›</button>
+    <div class="range">
+      <input type="range" id="seek" min="0" value="0"/>
+    </div>
+    <span class="lil">notes</span>
+    <button class="btn" id="notesSmall">A−</button>
+    <button class="btn" id="notesBig">A+</button>
+    <span class="lil" style="margin-left:8px;">timer</span>
+    <span class="timer" id="timer">00:00</span>
+    <button class="btn" id="timerToggle">Start</button>
+    <button class="btn" id="timerReset">Reset</button>
+    <span class="kbd">← →</span><span class="kbd">Space</span><span class="kbd">B blank</span><span class="kbd">F full</span>
+  </div>
+</div>
+
+<div class="splash" id="splash">
+  <div class="card">
+    <div class="hexrow"><span class="byte sm evil">9F</span><span class="byte sm evil">00</span><span class="byte sm evil">08</span></div>
+    <h2>Two-window presenter</h2>
+    <p>This window is your <b>console</b>: thumbnails, live preview, script, and timer.</p>
+    <p>Click below to open the <b>fullscreen stage</b> in a second window. Drag it to your projector or second display, then press <b>F</b> there for true fullscreen.</p>
+    <p style="color:var(--muted);font-size:14px;margin-top:14px;">If nothing opens, allow pop-ups for this page and click again.</p>
+    <button class="btn primary" id="openStage2" style="margin-top:22px;font-size:15px;padding:12px 22px;">Open stage window →</button>
+  </div>
+</div>
+
+<!-- hidden source of slide markup, cloned into previews + thumbnails -->
+<div id="slideSource" style="display:none;"><!-- ============================================================
+     COLD OPEN
+     ============================================================ -->
+
+<!-- 0. Cold open: bytes assemble on black -->
+<section class="slide black" data-label="Cold open" data-act="Cold open">
+  <div class="pad center items-center text-center">
+    <div class="eyebrow anim muted" style="--d:.1s; letter-spacing:3pt;">Cold open</div>
+    <div class="hexrow justify-center mt-12" style="gap:28px;">
+      <span class="byte lg anim-byte" style="--d:.6s;">9F</span>
+      <span class="byte lg anim-byte" style="--d:1.05s;">00</span>
+      <span class="byte lg anim-byte" style="--d:1.5s;">08</span>
+      <span class="byte lg anim-byte caret" style="--d:1.9s; background:var(--ac-red); border-color:transparent; min-width:.36em; color:transparent;">_</span>
+    </div>
+    <p class="body anim-fade mt-16 maxw-1100" style="--d:2.6s; font-size:30px;">Eight bytes. Technically legal since 1984. Enough to find anyone.</p>
+  </div>
+</section>
+
+<!-- 1. Layla -->
+<section class="slide deep" data-label="Layla" data-act="Cold open">
+  <div class="pad">
+    <div class="topbar">
+      <p class="eyebrow anim" style="--d:.1s;">Cold open</p>
+      <span class="act-tag anim" style="--d:.1s;">A journalist</span>
+    </div>
+    <div class="row items-center grow gap-16">
+      <div class="col grow" style="max-width:980px;">
+        <h2 class="title big anim" style="--d:.3s;">Imagine a journalist.<br>Call her <span class="red">Layla</span>.</h2>
+        <p class="lead anim mt-8" style="--d:.7s;">She is careful. Encrypted messaging. She changes SIM cards often. What she does not know: someone has already queried her carrier for her location.</p>
+        <p class="lead anim mt-6" style="--d:1s;"><strong>Not by hacking her phone. Not by subpoena.</strong> By sending a single malformed control message her firewall read, and passed, without understanding.</p>
+      </div>
+      <div class="radar anim-fade" style="--d:.9s;">
+        <div class="crosshair h"></div><div class="crosshair v"></div>
+        <div class="grid-ring"></div><div class="grid-ring r2"></div><div class="grid-ring r3"></div>
+        <div class="ping" style="--d:0s;"></div><div class="ping" style="--d:1s;"></div><div class="ping" style="--d:2s;"></div>
+        <div class="pin"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. The mechanism preview -->
+<section class="slide" data-label="Choked / answered" data-act="Cold open">
+  <div class="pad center">
+    <p class="eyebrow anim" style="--d:.1s;">The mechanism</p>
+    <h2 class="title anim mt-4" style="--d:.25s; max-width:1400px;">The firewall saw <span class="mono red">9F 00 08</span> and choked. The node behind it understood, and replied with the tower she was standing next to.</h2>
+    <div class="row gap-10 mt-12 anim" style="--d:.7s;">
+      <div class="verdict pass">Firewall: passed without understanding</div>
+      <div class="verdict block" style="color:var(--ac-red); background:rgba(233,49,26,0.12);">Node: returned her location</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 1984 Geneva -->
+<section class="slide deep" data-label="1984 Geneva" data-act="Cold open">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Geneva, 1984</p><span class="act-tag anim" style="--d:.1s;">The origin</span></div>
+    <div class="col grow justify-center maxw-1500">
+      <div class="hexrow anim-byte" style="--d:.2s;"><span class="byte sm">19</span><span class="byte sm">84</span></div>
+      <h2 class="title anim mt-8" style="--d:.4s;">A standards committee had a problem.</h2>
+      <p class="lead anim mt-6" style="--d:.7s;">The machines that needed to talk were wildly different. Mainframes, minicomputers, early PCs. Memory was expensive. So they made a pragmatic choice: <strong class="white">allow the same data to be encoded in multiple valid ways.</strong></p>
+      <p class="lead anim mt-6" style="--d:1s;">A tag could be one byte, or two, or five. A length could be short form, long form, or not stated at all. It was built for a world of scarcity and incompatibility.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Name drop -->
+<section class="slide black" data-label="ASN.1 BER" data-act="Cold open">
+  <div class="pad center items-center text-center">
+    <p class="eyebrow anim muted" style="--d:.1s;">They called it</p>
+    <h1 class="title big anim-pop mt-6" style="--d:.4s; font-size:128px;">ASN.1 Basic<br>Encoding Rules</h1>
+    <div class="hexrow justify-center mt-10 anim-pop" style="--d:1s;"><span class="byte md evil anim-glow">BER</span></div>
+  </div>
+</section>
+
+<!-- 5. 1984 vs 2026 -->
+<section class="slide" data-label="1984 vs 2026" data-act="Cold open">
+  <div class="pad center">
+    <p class="eyebrow anim" style="--d:.1s;">Give encoders flexibility, let decoders sort it out</p>
+    <div class="row gap-12 mt-10 items-stretch">
+      <div class="panel grow anim" style="--d:.3s;"><div class="mono muted" style="font-size:40px; font-weight:700;">1984</div><p class="body mt-4" style="font-size:30px;">Perfect sense. A pragmatic answer to memory scarcity and incompatible hardware.</p></div>
+      <div class="panel accent grow anim" style="--d:.6s; background:linear-gradient(135deg, rgba(121,0,0,0.25), var(--bg-card));"><div class="mono red" style="font-size:40px; font-weight:700;">2026</div><p class="body mt-4" style="font-size:30px; color:var(--text-primary);">Exploited to track phones, intercept texts, and run surveillance against targets who believe they are protected.</p></div>
+    </div>
+    <p class="lead anim mt-10" style="--d:.9s;">Not a software bug. Not misconfiguration. An ambiguity its creators never imagined would become an attack surface.</p>
+  </div>
+</section>
+
+<!-- 6. TITLE -->
+<section class="slide deep" data-label="Title" data-act="Cold open">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim-fade" style="--d:.1s;">BSides Brisbane</p><span class="act-tag anim-fade" style="--d:.1s;">Applied Computing</span></div>
+    <div class="col grow justify-center">
+      <div class="hexrow anim-byte" style="--d:.2s; gap:20px;">
+        <span class="byte sm evil anim-glow">9F</span>
+        <span class="byte sm evil anim-glow" style="animation-delay:.9s;">00</span>
+        <span class="byte sm evil anim-glow" style="animation-delay:1.2s;">08</span>
+      </div>
+      <h1 class="title anim mt-8" style="--d:.5s; font-size:120px; letter-spacing:-3px;">40 Years of<br>Encoding Flexibility</h1>
+      <p class="subtitle anim mt-6" style="--d:.85s; max-width:1300px;">How BER ambiguity breaks SS7 signalling firewalls.</p>
+      <div class="row items-center gap-6 mt-12 anim" style="--d:1.15s;">
+        <div class="col"><span class="white" style="font-size:26px; font-weight:700;">Ryan</span><span class="muted mono" style="font-size:18px; letter-spacing:1pt;">Applied Computing</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Sources -->
+<section class="slide" data-label="Sources" data-act="Cold open">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Everything here is reproducible</p><span class="act-tag anim" style="--d:.1s;">Sources and method</span></div>
+    <div class="col grow justify-center">
+      <h2 class="title anim" style="--d:.2s;">Published research, public code, a testbed.</h2>
+      <div class="row gap-6 mt-12" style="flex-wrap:wrap;">
+        <div class="panel anim" style="--d:.4s; flex:1 1 300px;"><div class="panel-title">Threat intelligence</div><p class="body" style="font-size:24px;">Enea, Positive Technologies, and the GSMA published findings.</p></div>
+        <div class="panel anim" style="--d:.6s; flex:1 1 300px;"><div class="panel-title">Production code</div><p class="body" style="font-size:24px;">A public SS7 library on GitHub: <span class="mono red">ulibgsmmap</span>.</p></div>
+        <div class="panel anim" style="--d:.8s; flex:1 1 300px;"><div class="panel-title">Investigative record</div><p class="body" style="font-size:24px;">Lighthouse Reports and Bloomberg, corroborated and on the record.</p></div>
+        <div class="panel anim" style="--d:1s; flex:1 1 300px;"><div class="panel-title">Osmocom testbed</div><p class="body" style="font-size:24px;">Built in Docker, so nothing here touches a real network.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ACT I ============================================================ -->
+
+<!-- 8. Act I divider -->
+<section class="slide black" data-label="Act I" data-act="Act I">
+  <div class="pad center">
+    <div class="mono red anim-pop" style="--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;">I</div>
+    <h1 class="title big anim mt-6" style="--d:.4s;">The architecture of trust</h1>
+    <p class="lead anim mt-6" style="--d:.7s;">A usable mental model, whether or not you live in the telecom world.</p>
+  </div>
+</section>
+
+<!-- 9. Postal sorting -->
+<section class="slide deep" data-label="Postal sorting" data-act="Act I">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">The analogy</p><span class="act-tag anim" style="--d:.1s;">Act I</span></div>
+    <div class="col grow justify-center maxw-1500">
+      <h2 class="title anim" style="--d:.2s;">SS7 is the postal sorting system of phone networks.</h2>
+      <p class="lead anim mt-6" style="--d:.5s;">It does not carry the letter. Not your voice, not your message. It decides <strong class="white">where each letter goes and who is authorised to pick it up.</strong></p>
+      <p class="lead anim mt-6" style="--d:.8s;">Receiving an SMS, roaming abroad, being tracked by a surveillance vendor: all the same sorting logic, used three different ways.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10. SS7 stack -->
+<section class="slide" data-label="SS7 stack" data-act="Act I">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">How the sorting system is organised</p><span class="act-tag anim" style="--d:.1s;">Act I</span></div>
+    <div class="col grow justify-center gap-4">
+      <div class="panel anim" style="--d:.3s; border-left:3px solid var(--ac-green);"><div class="row justify-between items-baseline"><div class="panel-title" style="margin:0;">MAP</div><span class="mono muted" style="font-size:22px;">the operations — contents of the envelopes</span></div></div>
+      <div class="panel anim" style="--d:.5s;"><div class="row justify-between items-baseline"><div class="panel-title" style="margin:0;">TCAP</div><span class="mono muted" style="font-size:22px;">transactions — the receipts</span></div></div>
+      <div class="panel anim" style="--d:.7s;"><div class="row justify-between items-baseline"><div class="panel-title" style="margin:0;">SCCP</div><span class="mono muted" style="font-size:22px;">routing — the address labels</span></div></div>
+      <div class="panel anim" style="--d:.9s;"><div class="row justify-between items-baseline"><div class="panel-title" style="margin:0;">MTP</div><span class="mono muted" style="font-size:22px;">physical / network — the roads and vans</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. Where the vuln lives -->
+<section class="slide black" data-label="Where the vuln lives" data-act="Act I">
+  <div class="pad center items-center text-center">
+    <p class="eyebrow anim muted" style="--d:.1s;">The critical thing for this talk</p>
+    <h2 class="title big anim mt-6" style="--d:.3s; max-width:1600px;">Everything at TCAP and above is encoded in <span class="red">ASN.1 BER</span>.</h2>
+    <p class="lead anim mt-8" style="--d:.8s;">The same specification from Geneva, 1984. That encoding layer is where the vulnerability lives.</p>
+  </div>
+</section>
+
+<!-- 12. Inspect / Decide / Act -->
+<section class="slide" data-label="Inspect / Decide / Act" data-act="Act I">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">The signalling firewall workflow</p><span class="act-tag anim" style="--d:.1s;">Act I</span></div>
+    <div class="col grow justify-center">
+      <div class="row gap-6 items-stretch">
+        <div class="panel grow anim" style="--d:.3s;"><div class="mono red" style="font-size:24px; font-weight:700; letter-spacing:1.5pt;">INSPECT</div><p class="body mt-3" style="font-size:25px;">Decode the PDU. Extract TCAP and MAP. Identify opcode, subscriber ID, source address.</p></div>
+        <div class="panel grow anim" style="--d:.55s;"><div class="mono red" style="font-size:24px; font-weight:700; letter-spacing:1.5pt;">DECIDE</div><p class="body mt-3" style="font-size:25px;">Apply GSMA FS.11 category rules. Location query from an unknown foreign source? Target on the home network?</p></div>
+        <div class="panel grow anim" style="--d:.8s;"><div class="mono red" style="font-size:24px; font-weight:700; letter-spacing:1.5pt;">ACT</div><p class="body mt-3" style="font-size:25px;">Block, allow, or alert.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13. The conditional -->
+<section class="slide deep" data-label="The conditional" data-act="Act I">
+  <div class="pad center items-center text-center">
+    <h2 class="title big anim" style="--d:.2s; max-width:1600px;">This works <span class="red">when the firewall can decode the PDU correctly.</span></h2>
+    <p class="lead anim mt-10" style="--d:.7s;">That conditional is doing a lot of work. Keep it in mind for the rest of the talk.</p>
+  </div>
+</section>
+
+<!-- ============================================================ ACT II ============================================================ -->
+
+<!-- 14. Act II divider -->
+<section class="slide black" data-label="Act II" data-act="Act II">
+  <div class="pad center">
+    <div class="mono red anim-pop" style="--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;">II</div>
+    <h1 class="title big anim mt-6" style="--d:.4s;">The flexibility problem</h1>
+    <p class="lead anim mt-6" style="--d:.7s;">You need to see the bytes to understand the bypasses.</p>
+  </div>
+</section>
+
+<!-- 15. TLV triple -->
+<section class="slide" data-label="TLV triple" data-act="Act II">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Every BER element</p><span class="act-tag anim" style="--d:.1s;">Act II</span></div>
+    <div class="col grow justify-center items-center">
+      <div class="row gap-8 items-stretch anim-byte" style="--d:.3s;">
+        <div class="panel" style="border-left:3px solid var(--ac-red); min-width:360px;"><div class="panel-title">Tag</div><p class="body" style="font-size:24px;">What the element is.</p></div>
+        <div class="panel" style="border-left:3px solid var(--ac-blue); min-width:360px;"><div class="panel-title">Length</div><p class="body" style="font-size:24px;">How many bytes follow.</p></div>
+        <div class="panel" style="border-left:3px solid var(--ac-green); min-width:360px;"><div class="panel-title">Value</div><p class="body" style="font-size:24px;">The data.</p></div>
+      </div>
+      <p class="lead anim mt-12 text-center maxw-1500" style="--d:.8s;">In the normal case, everything is compact and predictable. Firewalls pattern-match these known byte sequences. <strong class="white">But BER enshrined options in the specification.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 16. Tags: 80 vs 9F 00 -->
+<section class="slide deep" data-label="Tags: 80 vs 9F 00" data-act="Act II">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Tag layer</p><span class="act-tag anim" style="--d:.1s;">Act II</span></div>
+    <div class="col grow justify-center items-center">
+      <h2 class="title anim text-center" style="--d:.2s; max-width:1500px;">The IMSI tag. One byte, or two.</h2>
+      <div class="row gap-16 mt-12 items-center">
+        <div class="col items-center gap-4 anim-byte" style="--d:.5s;">
+          <div class="hexrow"><span class="byte md ok">80</span></div>
+          <span class="byte-label">standard form. one byte. every firewall knows it.</span>
+        </div>
+        <div class="mono muted anim" style="--d:.9s; font-size:56px;">=</div>
+        <div class="col items-center gap-4 anim-byte" style="--d:1.1s;">
+          <div class="hexrow"><span class="byte md evil anim-glow">9F</span><span class="byte md evil anim-glow" style="animation-delay:.6s;">00</span></div>
+          <span class="byte-label">multi-octet form. identical meaning. two bytes.</span>
+        </div>
+      </div>
+      <p class="lead anim mt-12" style="--d:1.4s;">This form has never appeared in legitimate TCAP traffic in over 40 years. <strong class="white">So most implementations never bothered to handle it.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 17. Lengths -->
+<section class="slide" data-label="Lengths" data-act="Act II">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Length layer</p><span class="act-tag anim" style="--d:.1s;">Act II</span></div>
+    <div class="col grow justify-center">
+      <h2 class="title anim" style="--d:.2s;">The value 8. Four legal encodings.</h2>
+      <div class="col gap-5 mt-10" style="width:100%;">
+        <div class="row items-center gap-8 anim-byte" style="--d:.4s;"><div class="hexrow"><span class="byte sm">08</span></div><span class="byte-label" style="text-align:left;">one byte. short form.</span></div>
+        <div class="row items-center gap-8 anim-byte" style="--d:.6s;"><div class="hexrow"><span class="byte sm">81</span><span class="byte sm">08</span></div><span class="byte-label" style="text-align:left;">two bytes. long form.</span></div>
+        <div class="row items-center gap-8 anim-byte" style="--d:.8s;"><div class="hexrow"><span class="byte sm">82</span><span class="byte sm">00</span><span class="byte sm">08</span></div><span class="byte-label" style="text-align:left;">three bytes.</span></div>
+        <div class="row items-center gap-8 anim-byte" style="--d:1s;"><div class="hexrow"><span class="byte sm">84</span><span class="byte sm">00</span><span class="byte sm">00</span><span class="byte sm">00</span><span class="byte sm">08</span></div><span class="byte-label" style="text-align:left;">five bytes.</span></div>
+        <div class="row items-center gap-8 anim-byte" style="--d:1.25s;"><div class="hexrow"><span class="byte sm evil">80</span><span class="mono muted" style="font-size:34px;">. . . scan until</span><span class="byte sm">00</span><span class="byte sm">00</span></div><span class="byte-label" style="text-align:left;">indefinite. flips "read N bytes" to "search for a terminator".</span></div>
+      </div>
+      <p class="lead anim mt-10" style="--d:1.5s;">All valid BER. None appear in normal traffic. <strong class="white">All of them are potential evasion vectors.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 18. The attacker's question -->
+<section class="slide black" data-label="The attacker's question" data-act="Act II">
+  <div class="pad center">
+    <p class="eyebrow anim muted" style="--d:.1s;">The frame that makes everything click</p>
+    <h2 class="title big anim mt-8" style="--d:.4s; max-width:1600px;">What legal encoding will the <span class="red">firewall's parser choke on</span>, while the <span class="white">end node accepts it?</span></h2>
+    <p class="lead anim mt-10" style="--d:1s;">That is it. That is the entire attack surface.</p>
+  </div>
+</section>
+
+<!-- 19. Split path HERO -->
+<section class="slide deep" data-label="Firewall vs end node" data-act="Act II">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">The attack model, stated plainly</p><span class="act-tag anim" style="--d:.1s;">Act II</span></div>
+    <div class="col grow justify-center">
+      <div class="row items-center" style="width:100%; gap:0;">
+        <div class="col items-center gap-4 anim-byte" style="--d:.3s;">
+          <div class="hexrow" style="gap:10px;"><span class="byte xs evil">9F</span><span class="byte xs evil">00</span><span class="byte xs">08</span></div>
+          <span class="byte-label" style="max-width:200px;">crafted MAP message. one unusual encoding.</span>
+        </div>
+        <svg width="280" height="360" viewBox="0 0 280 360" style="flex-shrink:0;">
+          <path class="draw" style="--len:420; --d:.7s;" d="M0,180 H120 C160,180 160,80 200,80 H280" fill="none" stroke="var(--ac-green)" stroke-width="3"/>
+          <path class="draw" style="--len:420; --d:.9s;" d="M0,180 H120 C160,180 160,280 200,280 H280" fill="none" stroke="var(--ac-red)" stroke-width="3"/>
+        </svg>
+        <div class="col grow gap-6">
+          <div class="node firewall anim" style="--d:1.2s;"><span class="node-kind">The firewall</span><span class="node-name">Chokes on the unusual form</span><p class="body" style="font-size:23px; margin-top:6px;">Cannot extract the IMSI. Cannot apply policy. Falls to its default. Historically that default is <span class="red">permit</span>.</p></div>
+          <div class="node endnode anim" style="--d:1.5s;"><span class="node-kind">The end node (HLR / VLR / MSC)</span><span class="node-name">Decodes it correctly</span><p class="body" style="font-size:23px; margin-top:6px;">A different, older decoder. Processes the query. <span class="red">Returns Layla's location.</span></p></div>
+        </div>
+      </div>
+      <p class="lead anim mt-10" style="--d:1.8s;">No protocol vulnerability. No software bug. <strong class="white">A decoder implementation gap between two boxes on the same network.</strong> BER supplies an unlimited number of ways to create it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ACT III ============================================================ -->
+
+<!-- 20. Act III divider + timeline -->
+<section class="slide black" data-label="Act III" data-act="Act III">
+  <div class="pad">
+    <div class="col grow justify-center">
+      <div class="mono red anim-pop" style="--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;">III</div>
+      <h1 class="title big anim mt-4" style="--d:.4s;">Seven bypasses, one root cause</h1>
+      <p class="lead anim mt-6" style="--d:.7s;">Between 2018 and 2024, seven distinct firewall bypasses were publicly documented. Different layers. Different researchers. One question.</p>
+      <div class="timeline mt-16 anim-fade" style="--d:1s; height:90px;">
+        <div class="track"><div class="fill anim-wipe" style="--d:1.2s;"></div></div>
+        <div class="tl-points">
+          <div class="tl-point"><div class="yr">2018</div><div class="dot"></div><div class="lbl">Double MAP, Long TCAP ID</div></div>
+          <div class="tl-point"><div class="yr">2019</div><div class="dot"></div><div class="lbl">Global Opcode</div></div>
+          <div class="tl-point"><div class="yr">2022</div><div class="dot"></div><div class="lbl">Extended App Context</div></div>
+          <div class="tl-point"><div class="yr">2024</div><div class="dot"></div><div class="lbl">The 9F 00 technique</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 21. Three layers -->
+<section class="slide" data-label="Three layers" data-act="Act III">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Grouped by where they operate in the TLV</p><span class="act-tag anim" style="--d:.1s;">Act III</span></div>
+    <div class="col grow justify-center">
+      <div class="row gap-6 items-stretch">
+        <div class="panel grow anim" style="--d:.3s; border-top:3px solid var(--ac-red);"><div class="panel-title">Tag layer</div><p class="body" style="font-size:25px;">Manipulate the type identifier bytes.</p></div>
+        <div class="panel grow anim" style="--d:.55s; border-top:3px solid var(--ac-blue);"><div class="panel-title">Length layer</div><p class="body" style="font-size:25px;">Manipulate how many bytes the parser expects to read.</p></div>
+        <div class="panel grow anim" style="--d:.8s; border-top:3px solid var(--ac-green);"><div class="panel-title">Semantic layer</div><p class="body" style="font-size:25px;">Normal encoding, but exploit how messages are structured or classified.</p></div>
+      </div>
+      <p class="lead anim mt-12" style="--d:1.1s;">The two I will spend most time on sit at the <span class="red">tag layer</span>, because they show the 1984 specification at work most directly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 22. 9F 00 HERO morph -->
+<section class="slide deep" data-label="The 9F 00 technique" data-act="Act III">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Tag layer . Enea TIU, Q4 2024 . disclosed July 2025</p><span class="act-tag anim" style="--d:.1s;">Technique 01</span></div>
+    <div class="col grow justify-center items-center">
+      <div class="col items-center gap-6 anim-byte" style="--d:.3s;">
+        <span class="byte-label" style="white-space:nowrap;">Normal PSI. The IMSI field begins</span>
+        <div class="hexrow"><span class="byte md ok">80</span><span class="byte md">08</span></div>
+      </div>
+      <div class="mono red anim-pop" style="--d:.9s; font-size:64px; margin:8px 0;">&darr;</div>
+      <div class="col items-center gap-6 anim-byte" style="--d:1.2s;">
+        <div class="hexrow"><span class="byte md evil anim-glow">9F</span><span class="byte md evil anim-glow" style="animation-delay:.5s;">00</span><span class="byte md">08</span></div>
+        <span class="byte-label" style="white-space:nowrap;">The bypass. Semantically identical under BER. One extra byte.</span>
+      </div>
+      <p class="lead text-center anim mt-12 maxw-1500" style="--d:1.7s;">The firewall cannot resolve <span class="mono red">9F 00</span> back to tag zero. No IMSI, no subscriber check. The PSI passes. The HLR reads it without complaint and returns the location.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 23. 9F 00 line -->
+<section class="slide black" data-label="Legal until needed" data-act="Act III">
+  <div class="pad center items-center text-center">
+    <h2 class="title big anim" style="--d:.2s; max-width:1500px;">The encoding was always legal.</h2>
+    <h2 class="title big anim mt-4" style="--d:.7s; max-width:1500px;">Nobody needed to use it <span class="red">until someone needed to evade.</span></h2>
+  </div>
+</section>
+
+<!-- 24. Global Opcode -->
+<section class="slide deep" data-label="Global Opcode" data-act="Act III">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Tag layer . Puzankov, Positive Technologies, HITB Amsterdam 2019</p><span class="act-tag anim" style="--d:.1s;">Technique 02</span></div>
+    <div class="col grow justify-center">
+      <h2 class="title anim" style="--d:.2s;">Same operation. Unrecognised syntax.</h2>
+      <p class="lead anim mt-6" style="--d:.4s;">Opcode 70 is ProvideSubscriberInfo, the location query. Normally a local integer.</p>
+      <div class="row gap-12 mt-10 items-center">
+        <div class="col items-center gap-3 anim-byte" style="--d:.7s;"><div class="hexrow"><span class="byte sm">02</span><span class="byte sm">01</span><span class="byte sm">46</span></div><span class="byte-label" style="white-space:nowrap;">local form. firewalls pattern-match this.</span></div>
+        <div class="mono muted anim" style="--d:1s; font-size:48px;">vs</div>
+        <div class="col items-center gap-3 anim-byte" style="--d:1.2s;"><div class="hexrow"><span class="byte sm evil" style="white-space:nowrap;">Global OID</span></div><span class="byte-label" style="white-space:nowrap;">same operation. different bytes. no match.</span></div>
+      </div>
+      <p class="lead anim mt-10" style="--d:1.6s;">Equipment from four vendors responded normally. <strong class="white">Nobody had tested for it, because nobody had ever seen one in live traffic.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 25. Length + semantic group -->
+<section class="slide" data-label="Length & semantic" data-act="Act III">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Confirming the principle, not extending it</p><span class="act-tag anim" style="--d:.1s;">Techniques 03 to 05</span></div>
+    <div class="col grow justify-center gap-5">
+      <div class="panel accent anim" style="--d:.3s; border-left-color:var(--ac-blue);"><div class="row justify-between items-baseline gap-6"><div class="panel-title" style="margin:0; white-space:nowrap;">Long TCAP ID</div><span class="mono muted" style="font-size:20px; white-space:nowrap;">length layer . 2018 / 2022</span></div><p class="body mt-2" style="font-size:25px;">Transaction IDs are normally four bytes. Use eight. Fixed-size buffers truncate, overflow, or lose sync. Everything downstream is misread.</p></div>
+      <div class="panel accent anim" style="--d:.55s; border-left-color:var(--ac-green);"><div class="row justify-between items-baseline gap-6"><div class="panel-title" style="margin:0; white-space:nowrap;">Double MAP</div><span class="mono muted" style="font-size:20px; white-space:nowrap;">semantic layer . CVD-2018-0015</span></div><p class="body mt-2" style="font-size:25px;">TCAP can carry multiple components. Pack two: the first benign, the second the attack. The firewall approves the first and passes the whole message. The node processes both.</p></div>
+      <div class="panel accent anim" style="--d:.8s; border-left-color:var(--ac-green);"><div class="row justify-between items-baseline gap-6"><div class="panel-title" style="margin:0; white-space:nowrap;">Extended Application Context</div><span class="mono muted" style="font-size:20px; white-space:nowrap;">semantic layer . 2022</span></div><p class="body mt-2" style="font-size:25px;">Pad the Application Context OID with extra trailing bytes. Still a valid OID, but not a recognised 3GPP context. The firewall cannot classify the dialogue.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 26. Seven / three / one -->
+<section class="slide black" data-label="Seven, three, one" data-act="Act III">
+  <div class="pad center items-center text-center">
+    <div class="row gap-16 items-baseline justify-center anim-pop" style="--d:.2s;">
+      <div class="col items-center"><div class="mono red" style="font-size:160px; font-weight:700; line-height:1;">7</div><div class="byte-label mt-2">techniques</div></div>
+      <div class="col items-center"><div class="mono white" style="font-size:160px; font-weight:700; line-height:1;">3</div><div class="byte-label mt-2">layers</div></div>
+      <div class="col items-center"><div class="mono white" style="font-size:160px; font-weight:700; line-height:1;">1</div><div class="byte-label mt-2">attacker's question</div></div>
+    </div>
+    <p class="lead anim mt-16" style="--d:.8s;">Each one is not a new vulnerability. It is a new confirmation of the same principle.</p>
+  </div>
+</section>
+
+<!-- ============================================================
+     ACT IV — THE DEVELOPER'S TRAIL  (rewritten, expanded to 10 slides)
+     ============================================================ -->
+
+<!-- 27. Act IV divider -->
+<section class="slide black" data-label="Act IV" data-act="Act IV">
+  <div class="pad center">
+    <div class="mono red anim-pop" style="--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;">IV</div>
+    <h1 class="title big anim mt-6" style="--d:.4s;">The developer's trail</h1>
+    <p class="lead anim mt-8" style="--d:.9s;">Everything in Act III came from packets. You see the footprint and infer the boot.</p>
+    <p class="lead anim mt-4" style="--d:1.2s;"><strong class="white">Not a footprint in traffic. The boot itself, in source code, with a receipt.</strong></p>
+  </div>
+</section>
+
+<!-- 28. Attribution — the journalism -->
+<section class="slide deep" data-label="The attribution" data-act="Act IV">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">First, the attribution — so you do not take my word for any of it</p><span class="act-tag anim" style="--d:.1s;">Act IV</span></div>
+    <div class="col grow justify-center">
+      <div class="row gap-8 items-stretch">
+        <div class="panel grow anim" style="--d:.35s; border-left:3px solid var(--ac-red);">
+          <div class="mono red" style="font-size:20px; font-weight:700; letter-spacing:1.5pt;">GHOST IN THE NETWORK</div>
+          <div class="panel-title mt-3">Lighthouse Reports, 2023</div>
+          <p class="body mt-2" style="font-size:24px;">With Der Spiegel, Haaretz, Mediapart, Tamedia. A Swiss operator, Andreas Fink, and Fink Telecom Services. Infrastructure used to track locations and redirect SMS for surveillance clients, including Israel's Rayzone Group.</p>
+        </div>
+        <div class="panel grow anim" style="--d:.6s; border-left:3px solid var(--ac-red);">
+          <div class="mono red" style="font-size:20px; font-weight:700; letter-spacing:1.5pt;">TWO FACTOR INSECURITY</div>
+          <div class="panel-title mt-3">Bloomberg + Lighthouse, 2025</div>
+          <p class="body mt-2" style="font-size:24px;">A whistleblower dataset: roughly a million 2FA messages, for 1,000+ companies — Google, Meta, Amazon, Signal, WhatsApp, banks, crypto — every one routed through Fink's network.</p>
+        </div>
+      </div>
+      <p class="lead anim mt-10" style="--d:.95s;">The GSMA advised members to terminate his global titles. A UK regulator banned global-title leasing, citing this work. <strong class="white">The attribution is not mine. It is published, corroborated, and it has already moved regulators.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 29. The Mexico line + Fink's denial -->
+<section class="slide black" data-label="Mexico / the denial" data-act="Act IV">
+  <div class="pad center items-center text-center">
+    <p class="eyebrow anim muted" style="--d:.1s;">One case, on the record</p>
+    <h2 class="title anim mt-6" style="--d:.3s; max-width:1650px;">A global title leased by Fink was traced to an attempt to pull location data from a Mexican journalist's phone. <span class="red">The next day, that journalist was shot dead.</span></h2>
+    <p class="lead anim mt-10" style="--d:.9s; max-width:1500px;">Fink denies wrongdoing and attributes any abuse to downstream customers. <strong class="white">Hold onto that. I will come back to it.</strong></p>
+  </div>
+</section>
+
+<!-- 30. What the journalists didn't do -->
+<section class="slide deep" data-label="Read the code" data-act="Act IV">
+  <div class="pad center items-center text-center">
+    <h2 class="title big anim" style="--d:.2s; max-width:1500px;">What the journalists didn't do<br>was read his code.</h2>
+    <p class="lead anim mt-10" style="--d:.7s;"><strong class="red">So I did.</strong></p>
+  </div>
+</section>
+
+<!-- 31. The repo -->
+<section class="slide" data-label="ulibgsmmap" data-act="Act IV">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">A public GitHub repository</p><span class="act-tag anim" style="--d:.1s;">Act IV</span></div>
+    <div class="col grow justify-center">
+      <h2 class="title anim" style="--d:.2s;"><span class="mono red">ulibgsmmap</span>. A complete MAP layer in Objective-C.</h2>
+      <div class="row gap-12 mt-12">
+        <div class="col items-start anim-pop" style="--d:.5s;"><div class="mono white" style="font-size:96px; font-weight:700; line-height:1;">513</div><div class="byte-label mt-2" style="text-align:left;">commits</div></div>
+        <div class="col items-start anim-pop" style="--d:.7s;"><div class="mono white" style="font-size:96px; font-weight:700; line-height:1;">7</div><div class="byte-label mt-2" style="text-align:left;">years of development</div></div>
+        <div class="col items-start anim-pop" style="--d:.9s;"><div class="mono white" style="font-size:96px; font-weight:700; line-height:1;">1</div><div class="byte-label mt-2" style="text-align:left;">author</div></div>
+      </div>
+      <p class="lead anim mt-12" style="--d:1.2s;">Not a prototype. It underpins commercial telecom products.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 32. flag65711 + the distinction -->
+<section class="slide deep" data-label="flag65711" data-act="Act IV">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Inside the ProvideSubscriberInfo encoder</p><span class="act-tag anim" style="--d:.1s;">Act IV</span></div>
+    <div class="col grow justify-center">
+      <div class="hexrow anim-byte" style="--d:.15s;"><span class="byte sm evil anim-glow">_flag65711</span></div>
+      <h2 class="title anim mt-6" style="--d:.3s;">An undocumented boolean flag.</h2>
+      <p class="lead anim mt-6" style="--d:.5s;">When set, the encoder injects four empty ASN.1 objects into the PSI at context tags 5, 6, 7, and 11. No data. Structurally valid BER, but semantically wrong — designed to confuse decoders that enforce strict field ordering.</p>
+      <div class="row gap-5 mt-8 anim-byte" style="--d:.9s;">
+        <span class="byte sm ghost">tag 5</span><span class="byte sm ghost">tag 6</span><span class="byte sm ghost">tag 7</span><span class="byte sm ghost">tag 11</span>
+      </div>
+      <div class="panel accent anim mt-8" style="--d:1.2s; border-left-color:var(--ac-blue);">
+        <p class="body" style="font-size:25px; color:var(--text-primary);"><strong class="white">This is not the 9F 00 technique.</strong> That was a multi-octet tag on the IMSI — Enea's finding, a different vendor in their telling. This is a separate malformation, in a different part of the message, found a different way. What connects them is the principle: a legal-but-unusual encoding that creates a decoder divergence.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 33. The name -->
+<section class="slide black" data-label="The name 65711" data-act="Act IV">
+  <div class="pad center items-center text-center">
+    <div class="hexrow justify-center anim-pop" style="--d:.15s;"><span class="mono red" style="font-size:150px; font-weight:700; line-height:1;">65711</span></div>
+    <p class="lead anim mt-10" style="--d:.6s; max-width:1500px;">Not a 3GPP reference. Not a bug ID. Not an opcode. It appears nowhere in any public documentation. <strong class="white">I don't know what it refers to.</strong></p>
+    <p class="lead anim mt-6" style="--d:1s;">I'll show you the timeline and let you draw your own conclusion.</p>
+  </div>
+</section>
+
+<!-- 34. Git commit timeline HERO -->
+<section class="slide" data-label="Git commit timeline" data-act="Act IV">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Where this stops being a code finding and becomes a story</p><span class="act-tag anim" style="--d:.1s;">git log</span></div>
+    <div class="col grow justify-center">
+      <div class="commits maxw-1500">
+        <div class="commit anim" style="--d:.3s;">
+          <div class="when">16 Aug 2020<small>"flag65711 &amp; call priority added"</small></div>
+          <div class="what">The flag is introduced. And it ships with a bug: a variable that should be tagged 5 is tagged 6.</div>
+        </div>
+        <div class="commit anim" style="--d:.7s;">
+          <div class="when">17 Sep 2020<small>commit message: "work"</small></div>
+          <div class="what">One word. Two one-line changes. The tag number is corrected from 6 to 5. A second copy-paste bug is fixed.</div>
+        </div>
+        <div class="commit anim" style="--d:1.1s;">
+          <div class="when red">32 days<small>introduction to correction</small></div>
+          <div class="what">Wrong tag numbers don't throw a compiler error. They produce a PDU that is structurally fine but does not achieve the intended effect.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 35. Inference, honestly labelled -->
+<section class="slide black" data-label="Inference, not proof" data-act="Act IV">
+  <div class="pad center items-center text-center">
+    <p class="eyebrow anim muted" style="--d:.1s;">Let me be honest about what this is and isn't</p>
+    <h2 class="title big anim mt-6" style="--d:.3s; max-width:1650px;">I can't prove what happened in those 32 days. I can tell you what the pattern is <span class="red">consistent with.</span></h2>
+    <p class="lead anim mt-10" style="--d:.85s; max-width:1550px;">The most parsimonious explanation for noticing a wrong tag, and caring enough to fix it, is that someone put it in front of a real decoder and it didn't do what they wanted. <strong class="white">That's inference, not proof. But it's the iteration you do when you're deploying, not theorising.</strong></p>
+  </div>
+</section>
+
+<!-- 36. Three tools five weeks -->
+<section class="slide deep" data-label="Three tools, five weeks" data-act="Act IV">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">The same five-week window, August to September 2020</p><span class="act-tag anim" style="--d:.1s;">Act IV</span></div>
+    <div class="col grow justify-center">
+      <h2 class="title anim" style="--d:.2s;">flag65711 was not alone.</h2>
+      <div class="row gap-6 mt-10 items-stretch">
+        <div class="panel grow anim" style="--d:.5s;"><div class="mono red" style="font-size:20px; font-weight:700; letter-spacing:1.5pt;">MAP OPERATION</div><div class="panel-title mt-3" style="font-size:30px;">flag65711</div><p class="body" style="font-size:22px;">Empty objects injected at the operation layer.</p></div>
+        <div class="panel grow anim" style="--d:.75s;"><div class="mono red" style="font-size:20px; font-weight:700; letter-spacing:1.5pt;">DIALOGUE</div><div class="panel-title mt-3" style="font-size:30px;">unknownMapOpen2 / 3</div><p class="body" style="font-size:22px;">Undocumented AddressString fields in the handshake — framed as "custom Ericsson fields", matching nothing in Ericsson's specs. Named, literally, unknown.</p></div>
+        <div class="panel grow anim" style="--d:1s;"><div class="mono red" style="font-size:20px; font-weight:700; letter-spacing:1.5pt;">ADDRESS</div><div class="panel-title mt-3" style="font-size:30px;">skipTypeByte</div><p class="body" style="font-size:22px;">Strips the type and numbering-plan indicator. Non-conformant PDUs that different decoders parse differently.</p></div>
+      </div>
+      <p class="lead anim mt-10 text-center" style="--d:1.3s;"><strong class="white">Three tools. Three layers. One sprint.</strong> You can watch plausible deniability being written into a commit message in real time.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 37. FTSExtension + OID -->
+<section class="slide" data-label="OID signature" data-act="Act IV">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">March 2020, five months before the bypasses</p><span class="act-tag anim" style="--d:.1s;">Act IV</span></div>
+    <div class="col grow justify-center">
+      <p class="lead anim" style="--d:.2s;">First came <strong class="white">FTSExtension</strong>: a private extension that embeds the client's IP address and system ID into every MAP PDU. Read the sequence — <strong class="white">March: build billing and attribution. August, September: build evasion.</strong></p>
+      <p class="lead anim mt-6" style="--d:.55s;">You don't build billing for a capability you're not selling. That's not a research project. That's a product roadmap.</p>
+      <div class="panel accent anim-pop mt-10" style="--d:.95s; background:linear-gradient(135deg, rgba(121,0,0,0.22), var(--bg-card));">
+        <div class="mono muted" style="font-size:20px; letter-spacing:1.5pt;">ACTIONABLE TODAY</div>
+        <div class="hexrow mt-3"><span class="mono red" style="font-size:60px; font-weight:700;">OID 2.16.756.5.40</span></div>
+        <p class="body mt-3" style="font-size:25px; color:var(--text-primary);">A fingerprint. It rides in the extension container of every MAP PDU this infrastructure emits. Any carrier running signalling monitoring can search for it right now and learn whether this traffic has crossed their network.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 38. Back to the denial -->
+<section class="slide black" data-label="The customers didn't write it" data-act="Act IV">
+  <div class="pad center items-center text-center">
+    <p class="eyebrow anim muted" style="--d:.1s;">Fink says the abuse is his customers', not his</p>
+    <h2 class="title big anim mt-6" style="--d:.3s; max-width:1650px;">Maybe. But the customers <span class="red">didn't write flag65711.</span></h2>
+    <p class="lead anim mt-10" style="--d:.9s; max-width:1550px;">The attribution layer, the three-layer evasion suite, the OID that tags it all — built, debugged, and shipped by one person, on one workstation, and pushed to a public repo for anyone to read.</p>
+  </div>
+</section>
+
+<!-- ============================================================ ACT V ============================================================ -->
+
+<!-- 39. Act V divider -->
+<section class="slide black" data-label="Act V" data-act="Act V">
+  <div class="pad center">
+    <div class="mono red anim-pop" style="--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;">V</div>
+    <h1 class="title big anim mt-6" style="--d:.4s;">The ammunition in the specification</h1>
+    <p class="lead anim mt-6" style="--d:.7s;">If you think of the seven techniques as a closed list — they are not.</p>
+  </div>
+</section>
+
+<!-- 40. Automatable -->
+<section class="slide deep" data-label="Automatable" data-act="Act V">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">The methodology is itself automatable</p><span class="act-tag anim" style="--d:.1s;">Act V</span></div>
+    <div class="col grow justify-center">
+      <h2 class="title anim" style="--d:.2s;">A straightforward fuzzing problem.</h2>
+      <div class="col gap-5 mt-10">
+        <div class="row gap-6 items-baseline anim" style="--d:.5s;"><span class="mono red" style="font-size:32px; font-weight:700;">01</span><p class="body" style="font-size:27px;">Take a standard MAP PDU.</p></div>
+        <div class="row gap-6 items-baseline anim" style="--d:.7s;"><span class="mono red" style="font-size:32px; font-weight:700;">02</span><p class="body" style="font-size:27px;">Apply every legal BER variation to every field.</p></div>
+        <div class="row gap-6 items-baseline anim" style="--d:.9s;"><span class="mono red" style="font-size:32px; font-weight:700;">03</span><p class="body" style="font-size:27px;">Test each PDU against a battery of firewall implementations.</p></div>
+        <div class="row gap-6 items-baseline anim" style="--d:1.1s;"><span class="mono red" style="font-size:32px; font-weight:700;">04</span><p class="body" style="font-size:27px;">Every divergence between firewall and end node is a new evasion candidate.</p></div>
+      </div>
+      <p class="lead anim mt-10" style="--d:1.4s;"><strong class="white">The specification is the seed corpus.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 41. Two unexploited constructs -->
+<section class="slide" data-label="Unexploited constructs" data-act="Act V">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Two illustrative, unexploited</p><span class="act-tag anim" style="--d:.1s;">Act V</span></div>
+    <div class="col grow justify-center">
+      <div class="row gap-8 items-stretch">
+        <div class="panel grow anim" style="--d:.4s;">
+          <div class="panel-title">Indefinite-length encoding</div>
+          <div class="hexrow mt-2" style="gap:10px;"><span class="byte xs evil">80</span><span class="mono muted" style="font-size:26px;">. . .</span><span class="byte xs">00</span><span class="byte xs">00</span></div>
+          <p class="body mt-4" style="font-size:24px;">Valid for any constructed type. MAP sequences are constructed. A decoder that does not implement it cannot tell where one element ends and the next begins.</p>
+        </div>
+        <div class="panel grow anim" style="--d:.7s;">
+          <div class="panel-title">Constructed primitive</div>
+          <div class="hexrow mt-2" style="gap:10px;"><span class="byte xs">IMSI</span><span class="mono muted" style="font-size:26px;">split across</span><span class="byte xs evil">segments</span></div>
+          <p class="body mt-4" style="font-size:24px;">Split an OCTET STRING across multiple segments. A decoder expecting the primitive form will not recognise it. The IMSI becomes invisible to the firewall, legible to the node.</p>
+        </div>
+      </div>
+      <p class="lead anim mt-10" style="--d:1s;">And others: extended multi-octet tags beyond two bytes, nested indefinite lengths, mixed tagging modes. <strong class="white">Each one legal. None in normal traffic. All worth testing.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- 42. A process, not an endpoint -->
+<section class="slide black" data-label="A process, not an endpoint" data-act="Act V">
+  <div class="pad center items-center text-center">
+    <p class="eyebrow anim muted" style="--d:.1s;">The point</p>
+    <h2 class="title big anim mt-6" style="--d:.3s; max-width:1600px;">The protocol provides the ammunition. Implementation gaps provide the targets.</h2>
+    <p class="lead anim mt-8" style="--d:.8s;">The seven techniques since 2018 are not an endpoint. They are evidence of a process that will keep producing new candidates.</p>
+  </div>
+</section>
+
+<!-- ============================================================ ACT VI ============================================================ -->
+
+<!-- 43. Act VI divider -->
+<section class="slide black" data-label="Act VI" data-act="Act VI">
+  <div class="pad center">
+    <div class="mono red anim-pop" style="--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;">VI</div>
+    <h1 class="title big anim mt-6" style="--d:.4s;">How to survive this</h1>
+    <p class="lead anim mt-6" style="--d:.7s;">Six rules.</p>
+  </div>
+</section>
+
+<!-- 44. Rule 1 hero -->
+<section class="slide deep" data-label="Rule 1: Fail closed" data-act="Act VI">
+  <div class="pad center">
+    <div class="row items-baseline gap-8 anim" style="--d:.15s;"><span class="mono red" style="font-size:120px; font-weight:700; line-height:1;">01</span><span class="eyebrow muted" style="font-size:24px;">and I will say it twice</span></div>
+    <h2 class="title big anim mt-6" style="--d:.4s;">Fail closed on decode failure.</h2>
+    <p class="lead anim mt-8 maxw-1500" style="--d:.8s;">If your firewall cannot decode a PDU, drop it. If you cannot extract the IMSI from a ProvideSubscriberInfo, the PSI does not pass.</p>
+    <div class="panel accent anim-pop mt-10" style="--d:1.1s; max-width:1200px;"><p class="body" style="font-size:30px; color:var(--text-primary);">Default deny on decode failure defeats <strong class="red">every</strong> technique in this talk, regardless of the encoding trick.</p></div>
+  </div>
+</section>
+
+<!-- 45. Rules 2 & 3 -->
+<section class="slide" data-label="Rules 2 & 3" data-act="Act VI">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Understand the flexibility without accepting it</p><span class="act-tag anim" style="--d:.1s;">Act VI</span></div>
+    <div class="col grow justify-center gap-8">
+      <div class="rule anim" style="--d:.3s;"><div class="rn">02</div><div><h3 class="rh">Deploy a full BER decoder.</h3><p class="rd">Not a pattern matcher. Multi-octet tags, indefinite lengths, long-form lengths, constructed primitives, all of it. The spec is public. Implement all of it.</p></div></div>
+      <div class="rule anim" style="--d:.6s;"><div class="rn">03</div><div><h3 class="rh">Enforce canonical encoding.</h3><p class="rd">Decode fully, then require the shortest valid representation for each field. If the IMSI tag fits in one byte, require one byte. BER permits alternatives. Your policy does not have to.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 46. Rules 4 & 5 -->
+<section class="slide" data-label="Rules 4 & 5" data-act="Act VI">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">Valid BER is not the same as valid message</p><span class="act-tag anim" style="--d:.1s;">Act VI</span></div>
+    <div class="col grow justify-center gap-8">
+      <div class="rule anim" style="--d:.3s;"><div class="rn">04</div><div><h3 class="rh">Validate semantics after decoding.</h3><p class="rd">A PSI with empty objects at tags 5 to 11 parses without error, but it is semantically wrong. Schema validation against 3GPP catches flag65711-style attacks that survive BER decoding cleanly.</p></div></div>
+      <div class="rule anim" style="--d:.6s;"><div class="rn">05</div><div><h3 class="rh">Defence in depth.</h3><p class="rd">No single control is sufficient. FS.11 categories, source GT allowlists, home-versus-roaming checks, rate limiting, an IDS alongside the firewall. Assume any one control will be bypassed.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 47. Rule 6 -->
+<section class="slide deep" data-label="Rule 6: Share" data-act="Act VI">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">The most systemically important, the most underdeveloped</p><span class="act-tag anim" style="--d:.1s;">Act VI</span></div>
+    <div class="col grow justify-center">
+      <span class="mono red anim" style="--d:.15s; font-size:84px; font-weight:700; line-height:1;">06</span>
+      <h2 class="title anim mt-4" style="--d:.25s;">Threat intelligence sharing.</h2>
+      <p class="lead anim mt-6" style="--d:.5s; max-width:1500px;">The IP security community shares indicators as routine. The signalling community does not yet do this at scale. It should.</p>
+      <div class="panel accent anim-pop mt-10" style="--d:.9s;"><p class="body" style="font-size:27px; color:var(--text-primary);">The OID <span class="mono red">2.16.756.5.40</span> is the worked example. One researcher's forensic work becomes every carrier's detection signature. Build a shared registry of abuse Global Titles. Distribute OID-based signatures. <strong class="white">Defenders must share knowledge the way attackers implicitly already do.</strong></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ CLOSE ============================================================ -->
+
+<!-- 48. The asymmetry -->
+<section class="slide" data-label="The asymmetry" data-act="Close">
+  <div class="pad">
+    <div class="topbar"><p class="eyebrow anim" style="--d:.1s;">The structural problem</p><span class="act-tag anim" style="--d:.1s;">Close</span></div>
+    <div class="col grow justify-center">
+      <div class="row gap-12 items-stretch">
+        <div class="panel grow anim" style="--d:.3s; border-left:3px solid var(--ac-red);"><div class="mono red" style="font-size:22px; font-weight:700; letter-spacing:1.5pt;">THE ATTACKER</div><p class="body mt-4" style="font-size:30px; color:var(--text-primary);">Find one legal-but-unhandled encoding that creates a decoder divergence.</p></div>
+        <div class="panel grow anim" style="--d:.6s;"><div class="mono muted" style="font-size:22px; font-weight:700; letter-spacing:1.5pt;">THE DEFENDER</div><p class="body mt-4" style="font-size:30px; color:var(--text-primary);">Handle every legal encoding correctly. No exceptions, no shortcuts, no default-permit on failure.</p></div>
+      </div>
+      <p class="lead anim mt-12" style="--d:.95s;">That asymmetry is why we have seen a new bypass every one to two years since 2018. You cannot patch a specification embedded in every carrier's infrastructure worldwide.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 49. Back to Layla -->
+<section class="slide deep" data-label="Back to Layla" data-act="Close">
+  <div class="pad">
+    <div class="row items-center grow gap-16">
+      <div class="radar anim-fade" style="--d:.4s;">
+        <div class="crosshair h"></div><div class="crosshair v"></div>
+        <div class="grid-ring"></div><div class="grid-ring r2"></div><div class="grid-ring r3"></div>
+        <div class="ping" style="--d:0s;"></div><div class="ping" style="--d:1.5s;"></div>
+        <div class="pin"></div>
+      </div>
+      <div class="col grow" style="max-width:1000px;">
+        <p class="eyebrow anim" style="--d:.1s;">Layla's carrier had a firewall. It was running.</p>
+        <h2 class="title anim mt-4" style="--d:.3s;">It met an encoding it had never seen in 40 years, could not extract the IMSI, and defaulted to permit.</h2>
+        <p class="lead anim mt-8" style="--d:.7s;">SS7 assumed a closed network of trusted carriers. BER assumed memory scarcity. Neither holds. But the encoding, with all its legal ambiguities, remains unchanged and unchangeable.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 50. Thank you -->
+<section class="slide black" data-label="Thank you" data-act="Close">
+  <div class="pad center items-center text-center">
+    <div class="hexrow justify-center anim-byte" style="--d:.2s; gap:22px;">
+      <span class="byte sm evil anim-glow">9F</span>
+      <span class="byte sm evil anim-glow" style="animation-delay:.7s;">00</span>
+      <span class="byte sm evil anim-glow" style="animation-delay:1.1s;">08</span>
+    </div>
+    <h2 class="title big anim mt-10" style="--d:.6s;">Build decoders as flexible as the encoding they parse.</h2>
+    <p class="lead anim mt-6" style="--d:.95s;">Validate semantics. Share what you find. Above all, fail closed.</p>
+    <div class="row items-center gap-5 mt-16 anim" style="--d:1.3s;">
+      <span class="mono muted" style="font-size:20px; letter-spacing:1.5pt;">Thank you . Questions</span>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+const STAGE_DOC = "<!DOCTYPE html><html lang=\"en-GB\"><head><meta charset=\"utf-8\">\n<title>Stage \u2014 40 Years of Encoding Flexibility<\/title>\n<style>/* ============================================================\n   40 Years of Encoding Flexibility \u2014 deck stylesheet\n   Self-contained reproduction of the Applied Computing deck system.\n   ============================================================ */\n\n:root{\n  --ac-red:   #e9311a;\n  --ac-red-deep:#790000;\n  --ac-blue:  #3d7dff;\n  --ac-green: #21c07a;\n\n  --bg:        #101013;\n  --bg-deep:   #0b0b0e;\n  --bg-black:  #060607;\n  --bg-card:   #17171c;\n  --bg-card-2: #1d1d24;\n\n  --text-primary: #f4f4f6;\n  --text:      #d7d7dd;\n  --muted:     #8a8a95;\n  --line:      #2a2a32;\n\n  --mono: \"SFMono-Regular\", \"JetBrains Mono\", ui-monospace, Menlo, Consolas, monospace;\n  --sans: \"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif;\n\n  --d-hero: 300px;\n}\n\n*{ box-sizing:border-box; margin:0; padding:0; }\n\n.stage-root{\n  background:var(--bg);\n  color:var(--text);\n  font-family:var(--sans);\n  -webkit-font-smoothing:antialiased;\n}\n\n/* ---- the 16:9 stage: everything scales from a 1920x1080 canvas ---- */\n.deck-stage{\n  position:relative;\n  width:1920px;\n  height:1080px;\n  transform-origin:top left;\n}\n\n.slide{\n  position:absolute;\n  inset:0;\n  width:1920px;\n  height:1080px;\n  display:none;\n  background:\n    radial-gradient(1200px 700px at 78% -10%, rgba(233,49,26,0.06), transparent 60%),\n    var(--bg);\n  overflow:hidden;\n}\n.slide.deep{ background:\n    radial-gradient(1100px 650px at 82% -8%, rgba(61,125,255,0.07), transparent 60%),\n    var(--bg-deep); }\n.slide.black{ background:\n    radial-gradient(900px 600px at 50% 120%, rgba(233,49,26,0.05), transparent 55%),\n    var(--bg-black); }\n.slide.is-active{ display:block; }\n\n/* faint grid texture on every slide */\n.slide::before{\n  content:\"\";\n  position:absolute; inset:0;\n  background-image:\n    linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),\n    linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);\n  background-size:64px 64px;\n  pointer-events:none;\n}\n\n.pad{\n  position:relative;\n  height:100%;\n  padding:96px 120px;\n  display:flex;\n  flex-direction:column;\n  z-index:2;\n}\n.pad.center{ justify-content:center; }\n.items-center{ align-items:center; }\n.text-center{ text-align:center; }\n\n.topbar{\n  display:flex; align-items:center; justify-content:space-between;\n  padding-bottom:20px; margin-bottom:8px;\n  border-bottom:1px solid var(--line);\n}\n\n/* ---- layout helpers ---- */\n.row{ display:flex; flex-direction:row; }\n.col{ display:flex; flex-direction:column; }\n.grow{ flex:1 1 auto; }\n.justify-center{ justify-content:center; }\n.justify-between{ justify-content:space-between; }\n.items-start{ align-items:flex-start; }\n.items-stretch{ align-items:stretch; }\n.items-baseline{ align-items:baseline; }\n.gap-3{ gap:12px; } .gap-4{ gap:16px; } .gap-5{ gap:20px; } .gap-6{ gap:24px; }\n.gap-8{ gap:32px; } .gap-10{ gap:40px; } .gap-12{ gap:48px; } .gap-16{ gap:64px; }\n.mt-2{ margin-top:8px; } .mt-3{ margin-top:12px; } .mt-4{ margin-top:16px; }\n.mt-6{ margin-top:24px; } .mt-8{ margin-top:32px; } .mt-10{ margin-top:40px; }\n.mt-12{ margin-top:48px; } .mt-16{ margin-top:64px; }\n.maxw-1100{ max-width:1100px; } .maxw-1500{ max-width:1500px; }\n\n/* ---- typography ---- */\n.eyebrow{\n  font-family:var(--mono);\n  font-size:22px; letter-spacing:2pt; text-transform:uppercase;\n  color:var(--ac-red); font-weight:600;\n}\n.eyebrow.muted{ color:var(--muted); }\n.act-tag{\n  font-family:var(--mono); font-size:20px; letter-spacing:1.5pt;\n  text-transform:uppercase; color:var(--muted);\n  padding:6px 14px; border:1px solid var(--line); border-radius:4px;\n}\n.title{\n  font-size:64px; line-height:1.08; font-weight:800;\n  letter-spacing:-1.5px; color:var(--text-primary);\n}\n.title.big{ font-size:92px; letter-spacing:-3px; line-height:1.02; }\n.subtitle{ font-size:40px; font-weight:500; color:var(--text); line-height:1.2; }\n.lead{ font-size:34px; line-height:1.4; color:var(--text); font-weight:400; }\n.body{ font-size:28px; line-height:1.45; color:var(--text); }\n.byte-label{\n  font-family:var(--mono); font-size:22px; color:var(--muted);\n  letter-spacing:.5pt; text-align:center; line-height:1.35;\n}\n\n.mono{ font-family:var(--mono); }\n.white{ color:var(--text-primary); }\n.muted{ color:var(--muted); }\n.red{ color:var(--ac-red); }\nstrong{ color:var(--text-primary); font-weight:700; }\nstrong.white{ color:var(--text-primary); }\nstrong.red{ color:var(--ac-red); }\ncode{\n  font-family:var(--mono); font-size:.92em;\n  background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:4px;\n  color:var(--text-primary);\n}\n\n/* ---- hex byte chips ---- */\n.hexrow{ display:flex; flex-direction:row; align-items:center; gap:16px; }\n.byte{\n  font-family:var(--mono); font-weight:700;\n  display:inline-flex; align-items:center; justify-content:center;\n  background:var(--bg-card-2); border:1px solid var(--line); border-radius:8px;\n  color:var(--text-primary); line-height:1;\n}\n.byte.xs{ font-size:30px; padding:12px 14px; min-width:64px; }\n.byte.sm{ font-size:44px; padding:16px 20px; min-width:92px; }\n.byte.md{ font-size:64px; padding:22px 28px; min-width:130px; }\n.byte.lg{ font-size:120px; padding:28px 36px; min-width:220px; }\n.byte.ok{ border-color:var(--ac-green); color:#c8f7e2; }\n.byte.evil{ border-color:var(--ac-red); color:#ffd9d2; background:rgba(233,49,26,0.10); }\n.byte.ghost{ border-style:dashed; color:var(--muted); background:transparent; }\n\n/* ---- panels ---- */\n.panel{\n  background:var(--bg-card); border:1px solid var(--line);\n  border-radius:14px; padding:32px 34px;\n}\n.panel.accent{ border-left:3px solid var(--ac-red); }\n.panel-title{\n  font-size:30px; font-weight:700; color:var(--text-primary);\n  margin-bottom:6px; letter-spacing:-.5px;\n}\n\n/* ---- rule rows (Act VI) ---- */\n.rule{ display:flex; gap:28px; align-items:flex-start; padding:14px 0; }\n.rule .rn{\n  font-family:var(--mono); font-size:52px; font-weight:700;\n  color:var(--ac-red); line-height:1; min-width:80px;\n}\n.rule .rh{ font-size:40px; font-weight:700; color:var(--text-primary); letter-spacing:-1px; }\n.rule .rd{ font-size:27px; color:var(--text); margin-top:8px; line-height:1.4; }\n\n/* ---- verdict chips ---- */\n.verdict{\n  font-family:var(--mono); font-size:26px; padding:16px 26px; border-radius:10px;\n  background:rgba(255,255,255,0.05); border:1px solid var(--line); color:var(--text);\n}\n.verdict.pass{ color:var(--muted); }\n\n/* ---- node boxes (split-path) ---- */\n.node{ background:var(--bg-card); border:1px solid var(--line); border-radius:12px; padding:22px 26px; }\n.node .node-kind{ font-family:var(--mono); font-size:18px; letter-spacing:1.5pt; text-transform:uppercase; color:var(--muted); display:block; }\n.node .node-name{ font-size:30px; font-weight:700; color:var(--text-primary); display:block; margin-top:4px; }\n.node.firewall{ border-left:3px solid var(--ac-red); }\n.node.endnode{ border-left:3px solid var(--ac-green); }\n\n/* ---- commit timeline (Act IV) ---- */\n.commits{ display:flex; flex-direction:column; gap:0; width:100%; }\n.commit{\n  display:grid; grid-template-columns:340px 1fr; gap:40px;\n  padding:26px 0; border-bottom:1px solid var(--line);\n  align-items:start;\n}\n.commit:last-child{ border-bottom:none; }\n.commit .when{\n  font-family:var(--mono); font-size:38px; font-weight:700; color:var(--text-primary);\n  line-height:1.1; display:flex; flex-direction:column;\n}\n.commit .when.red{ color:var(--ac-red); }\n.commit .when small{ font-size:20px; font-weight:400; color:var(--muted); margin-top:8px; letter-spacing:.5pt; }\n.commit .what{ font-size:28px; line-height:1.4; color:var(--text); }\n\n/* ---- radar (Layla) ---- */\n.radar{\n  position:relative; width:420px; height:420px; flex-shrink:0;\n  border:1px solid var(--line); border-radius:50%;\n  background:radial-gradient(circle at center, rgba(233,49,26,0.05), transparent 70%);\n}\n.crosshair{ position:absolute; background:var(--line); }\n.crosshair.h{ left:0; right:0; top:50%; height:1px; }\n.crosshair.v{ top:0; bottom:0; left:50%; width:1px; }\n.grid-ring{ position:absolute; inset:70px; border:1px solid var(--line); border-radius:50%; }\n.grid-ring.r2{ inset:140px; } .grid-ring.r3{ inset:0; }\n.pin{\n  position:absolute; left:calc(50% + 60px); top:calc(50% - 40px);\n  width:18px; height:18px; background:var(--ac-red); border-radius:50%;\n  box-shadow:0 0 0 6px rgba(233,49,26,0.25);\n}\n.ping{\n  position:absolute; left:calc(50% + 69px); top:calc(50% - 31px);\n  width:0; height:0; border-radius:50%; border:2px solid var(--ac-red);\n  animation:ping 3s ease-out infinite; animation-delay:var(--d,0s);\n}\n@keyframes ping{ 0%{ width:0; height:0; opacity:.9; transform:translate(0,0);} 100%{ width:260px; height:260px; opacity:0; transform:translate(-130px,-130px);} }\n\n/* ---- timeline (Act III) ---- */\n.timeline{ position:relative; width:100%; }\n.timeline .track{ position:absolute; left:0; right:0; top:46px; height:2px; background:var(--line); }\n.timeline .fill{ height:100%; width:100%; background:linear-gradient(90deg,var(--ac-red),transparent); transform-origin:left; }\n.tl-points{ display:flex; justify-content:space-between; position:relative; }\n.tl-point{ display:flex; flex-direction:column; align-items:center; gap:8px; }\n.tl-point .yr{ font-family:var(--mono); font-size:26px; font-weight:700; color:var(--text-primary); }\n.tl-point .dot{ width:16px; height:16px; border-radius:50%; background:var(--ac-red); }\n.tl-point .lbl{ font-size:20px; color:var(--muted); text-align:center; max-width:220px; }\n\n.draw{ stroke-dasharray:var(--len); stroke-dashoffset:var(--len); }\n\n/* ---- source cards ---- */\nimg.logo{ height:44px; }\n\n/* ============================================================\n   ENTRANCE ANIMATIONS\n   Only run on the active slide, and only when the stage is not\n   in \"static\" (thumbnail) mode.\n   ============================================================ */\n.deck-stage:not(.static) .slide.is-active .anim{ animation:rise .7s cubic-bezier(.2,.7,.2,1) both; animation-delay:var(--d,0s); }\n.deck-stage:not(.static) .slide.is-active .anim-fade{ animation:fade .9s ease both; animation-delay:var(--d,0s); }\n.deck-stage:not(.static) .slide.is-active .anim-pop{ animation:pop .6s cubic-bezier(.2,.8,.2,1) both; animation-delay:var(--d,0s); }\n.deck-stage:not(.static) .slide.is-active .anim-byte{ animation:byte .55s cubic-bezier(.2,.8,.2,1) both; animation-delay:var(--d,0s); }\n.deck-stage:not(.static) .slide.is-active .anim-glow{ animation:glow 2.4s ease-in-out infinite; }\n.deck-stage:not(.static) .slide.is-active .anim-wipe{ animation:wipe 1.1s cubic-bezier(.4,0,.2,1) both; animation-delay:var(--d,0s); }\n.deck-stage:not(.static) .slide.is-active .draw{ animation:drawline 1s ease forwards; animation-delay:var(--d,0s); }\n.deck-stage:not(.static) .slide.is-active .caret{ animation:blink 1s step-end infinite; }\n\n@keyframes rise{ from{ opacity:0; transform:translateY(26px);} to{ opacity:1; transform:none;} }\n@keyframes fade{ from{ opacity:0;} to{ opacity:1;} }\n@keyframes pop{ from{ opacity:0; transform:scale(.9);} to{ opacity:1; transform:scale(1);} }\n@keyframes byte{ from{ opacity:0; transform:translateY(16px) scale(.96);} to{ opacity:1; transform:none;} }\n@keyframes glow{ 0%,100%{ box-shadow:0 0 0 rgba(233,49,26,0);} 50%{ box-shadow:0 0 34px rgba(233,49,26,0.45);} }\n@keyframes wipe{ from{ transform:scaleX(0);} to{ transform:scaleX(1);} }\n@keyframes drawline{ to{ stroke-dashoffset:0; } }\n@keyframes blink{ 50%{ opacity:0; } }\n\n/* static mode: reveal everything, no motion (for thumbnails/console preview) */\n.deck-stage.static .anim,\n.deck-stage.static .anim-fade,\n.deck-stage.static .anim-pop,\n.deck-stage.static .anim-byte,\n.deck-stage.static .anim-wipe{ opacity:1 !important; transform:none !important; animation:none !important; }\n.deck-stage.static .draw{ stroke-dashoffset:0 !important; }\n.deck-stage.static .slide{ display:block; }\n\n@media (prefers-reduced-motion: reduce){\n  .deck-stage .slide.is-active *{ animation-duration:.001s !important; }\n}\n\nhtml,body{height:100%;overflow:hidden;background:#060607;cursor:none;}\nbody.show-cursor{cursor:default;}\n#fit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#060607;}\n#root{position:relative;overflow:hidden;}\n#root .deck-stage{position:absolute;top:0;left:0;transform-origin:top left;}\n#hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);\n  font-family:var(--mono);font-size:14px;color:#5a5a63;letter-spacing:1pt;\n  background:rgba(0,0,0,.5);padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .3s;}\nbody.show-cursor #hint{opacity:1;}\n<\/style><\/head><body>\n<div id=\"fit\"><div class=\"stage-root\" id=\"root\"><div class=\"deck-stage\" id=\"stage\"><!-- ============================================================\n     COLD OPEN\n     ============================================================ -->\n\n<!-- 0. Cold open: bytes assemble on black -->\n<section class=\"slide black\" data-label=\"Cold open\" data-act=\"Cold open\">\n  <div class=\"pad center items-center text-center\">\n    <div class=\"eyebrow anim muted\" style=\"--d:.1s; letter-spacing:3pt;\">Cold open<\/div>\n    <div class=\"hexrow justify-center mt-12\" style=\"gap:28px;\">\n      <span class=\"byte lg anim-byte\" style=\"--d:.6s;\">9F<\/span>\n      <span class=\"byte lg anim-byte\" style=\"--d:1.05s;\">00<\/span>\n      <span class=\"byte lg anim-byte\" style=\"--d:1.5s;\">08<\/span>\n      <span class=\"byte lg anim-byte caret\" style=\"--d:1.9s; background:var(--ac-red); border-color:transparent; min-width:.36em; color:transparent;\">_<\/span>\n    <\/div>\n    <p class=\"body anim-fade mt-16 maxw-1100\" style=\"--d:2.6s; font-size:30px;\">Eight bytes. Technically legal since 1984. Enough to find anyone.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 1. Layla -->\n<section class=\"slide deep\" data-label=\"Layla\" data-act=\"Cold open\">\n  <div class=\"pad\">\n    <div class=\"topbar\">\n      <p class=\"eyebrow anim\" style=\"--d:.1s;\">Cold open<\/p>\n      <span class=\"act-tag anim\" style=\"--d:.1s;\">A journalist<\/span>\n    <\/div>\n    <div class=\"row items-center grow gap-16\">\n      <div class=\"col grow\" style=\"max-width:980px;\">\n        <h2 class=\"title big anim\" style=\"--d:.3s;\">Imagine a journalist.<br>Call her <span class=\"red\">Layla<\/span>.<\/h2>\n        <p class=\"lead anim mt-8\" style=\"--d:.7s;\">She is careful. Encrypted messaging. She changes SIM cards often. What she does not know: someone has already queried her carrier for her location.<\/p>\n        <p class=\"lead anim mt-6\" style=\"--d:1s;\"><strong>Not by hacking her phone. Not by subpoena.<\/strong> By sending a single malformed control message her firewall read, and passed, without understanding.<\/p>\n      <\/div>\n      <div class=\"radar anim-fade\" style=\"--d:.9s;\">\n        <div class=\"crosshair h\"><\/div><div class=\"crosshair v\"><\/div>\n        <div class=\"grid-ring\"><\/div><div class=\"grid-ring r2\"><\/div><div class=\"grid-ring r3\"><\/div>\n        <div class=\"ping\" style=\"--d:0s;\"><\/div><div class=\"ping\" style=\"--d:1s;\"><\/div><div class=\"ping\" style=\"--d:2s;\"><\/div>\n        <div class=\"pin\"><\/div>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 2. The mechanism preview -->\n<section class=\"slide\" data-label=\"Choked / answered\" data-act=\"Cold open\">\n  <div class=\"pad center\">\n    <p class=\"eyebrow anim\" style=\"--d:.1s;\">The mechanism<\/p>\n    <h2 class=\"title anim mt-4\" style=\"--d:.25s; max-width:1400px;\">The firewall saw <span class=\"mono red\">9F 00 08<\/span> and choked. The node behind it understood, and replied with the tower she was standing next to.<\/h2>\n    <div class=\"row gap-10 mt-12 anim\" style=\"--d:.7s;\">\n      <div class=\"verdict pass\">Firewall: passed without understanding<\/div>\n      <div class=\"verdict block\" style=\"color:var(--ac-red); background:rgba(233,49,26,0.12);\">Node: returned her location<\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 3. 1984 Geneva -->\n<section class=\"slide deep\" data-label=\"1984 Geneva\" data-act=\"Cold open\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Geneva, 1984<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">The origin<\/span><\/div>\n    <div class=\"col grow justify-center maxw-1500\">\n      <div class=\"hexrow anim-byte\" style=\"--d:.2s;\"><span class=\"byte sm\">19<\/span><span class=\"byte sm\">84<\/span><\/div>\n      <h2 class=\"title anim mt-8\" style=\"--d:.4s;\">A standards committee had a problem.<\/h2>\n      <p class=\"lead anim mt-6\" style=\"--d:.7s;\">The machines that needed to talk were wildly different. Mainframes, minicomputers, early PCs. Memory was expensive. So they made a pragmatic choice: <strong class=\"white\">allow the same data to be encoded in multiple valid ways.<\/strong><\/p>\n      <p class=\"lead anim mt-6\" style=\"--d:1s;\">A tag could be one byte, or two, or five. A length could be short form, long form, or not stated at all. It was built for a world of scarcity and incompatibility.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 4. Name drop -->\n<section class=\"slide black\" data-label=\"ASN.1 BER\" data-act=\"Cold open\">\n  <div class=\"pad center items-center text-center\">\n    <p class=\"eyebrow anim muted\" style=\"--d:.1s;\">They called it<\/p>\n    <h1 class=\"title big anim-pop mt-6\" style=\"--d:.4s; font-size:128px;\">ASN.1 Basic<br>Encoding Rules<\/h1>\n    <div class=\"hexrow justify-center mt-10 anim-pop\" style=\"--d:1s;\"><span class=\"byte md evil anim-glow\">BER<\/span><\/div>\n  <\/div>\n<\/section>\n\n<!-- 5. 1984 vs 2026 -->\n<section class=\"slide\" data-label=\"1984 vs 2026\" data-act=\"Cold open\">\n  <div class=\"pad center\">\n    <p class=\"eyebrow anim\" style=\"--d:.1s;\">Give encoders flexibility, let decoders sort it out<\/p>\n    <div class=\"row gap-12 mt-10 items-stretch\">\n      <div class=\"panel grow anim\" style=\"--d:.3s;\"><div class=\"mono muted\" style=\"font-size:40px; font-weight:700;\">1984<\/div><p class=\"body mt-4\" style=\"font-size:30px;\">Perfect sense. A pragmatic answer to memory scarcity and incompatible hardware.<\/p><\/div>\n      <div class=\"panel accent grow anim\" style=\"--d:.6s; background:linear-gradient(135deg, rgba(121,0,0,0.25), var(--bg-card));\"><div class=\"mono red\" style=\"font-size:40px; font-weight:700;\">2026<\/div><p class=\"body mt-4\" style=\"font-size:30px; color:var(--text-primary);\">Exploited to track phones, intercept texts, and run surveillance against targets who believe they are protected.<\/p><\/div>\n    <\/div>\n    <p class=\"lead anim mt-10\" style=\"--d:.9s;\">Not a software bug. Not misconfiguration. An ambiguity its creators never imagined would become an attack surface.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 6. TITLE -->\n<section class=\"slide deep\" data-label=\"Title\" data-act=\"Cold open\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim-fade\" style=\"--d:.1s;\">BSides Brisbane<\/p><span class=\"act-tag anim-fade\" style=\"--d:.1s;\">Applied Computing<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"hexrow anim-byte\" style=\"--d:.2s; gap:20px;\">\n        <span class=\"byte sm evil anim-glow\">9F<\/span>\n        <span class=\"byte sm evil anim-glow\" style=\"animation-delay:.9s;\">00<\/span>\n        <span class=\"byte sm evil anim-glow\" style=\"animation-delay:1.2s;\">08<\/span>\n      <\/div>\n      <h1 class=\"title anim mt-8\" style=\"--d:.5s; font-size:120px; letter-spacing:-3px;\">40 Years of<br>Encoding Flexibility<\/h1>\n      <p class=\"subtitle anim mt-6\" style=\"--d:.85s; max-width:1300px;\">How BER ambiguity breaks SS7 signalling firewalls.<\/p>\n      <div class=\"row items-center gap-6 mt-12 anim\" style=\"--d:1.15s;\">\n        <div class=\"col\"><span class=\"white\" style=\"font-size:26px; font-weight:700;\">Ryan<\/span><span class=\"muted mono\" style=\"font-size:18px; letter-spacing:1pt;\">Applied Computing<\/span><\/div>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 7. Sources -->\n<section class=\"slide\" data-label=\"Sources\" data-act=\"Cold open\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Everything here is reproducible<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Sources and method<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <h2 class=\"title anim\" style=\"--d:.2s;\">Published research, public code, a testbed.<\/h2>\n      <div class=\"row gap-6 mt-12\" style=\"flex-wrap:wrap;\">\n        <div class=\"panel anim\" style=\"--d:.4s; flex:1 1 300px;\"><div class=\"panel-title\">Threat intelligence<\/div><p class=\"body\" style=\"font-size:24px;\">Enea, Positive Technologies, and the GSMA published findings.<\/p><\/div>\n        <div class=\"panel anim\" style=\"--d:.6s; flex:1 1 300px;\"><div class=\"panel-title\">Production code<\/div><p class=\"body\" style=\"font-size:24px;\">A public SS7 library on GitHub: <span class=\"mono red\">ulibgsmmap<\/span>.<\/p><\/div>\n        <div class=\"panel anim\" style=\"--d:.8s; flex:1 1 300px;\"><div class=\"panel-title\">Investigative record<\/div><p class=\"body\" style=\"font-size:24px;\">Lighthouse Reports and Bloomberg, corroborated and on the record.<\/p><\/div>\n        <div class=\"panel anim\" style=\"--d:1s; flex:1 1 300px;\"><div class=\"panel-title\">Osmocom testbed<\/div><p class=\"body\" style=\"font-size:24px;\">Built in Docker, so nothing here touches a real network.<\/p><\/div>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- ============================================================ ACT I ============================================================ -->\n\n<!-- 8. Act I divider -->\n<section class=\"slide black\" data-label=\"Act I\" data-act=\"Act I\">\n  <div class=\"pad center\">\n    <div class=\"mono red anim-pop\" style=\"--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;\">I<\/div>\n    <h1 class=\"title big anim mt-6\" style=\"--d:.4s;\">The architecture of trust<\/h1>\n    <p class=\"lead anim mt-6\" style=\"--d:.7s;\">A usable mental model, whether or not you live in the telecom world.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 9. Postal sorting -->\n<section class=\"slide deep\" data-label=\"Postal sorting\" data-act=\"Act I\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">The analogy<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act I<\/span><\/div>\n    <div class=\"col grow justify-center maxw-1500\">\n      <h2 class=\"title anim\" style=\"--d:.2s;\">SS7 is the postal sorting system of phone networks.<\/h2>\n      <p class=\"lead anim mt-6\" style=\"--d:.5s;\">It does not carry the letter. Not your voice, not your message. It decides <strong class=\"white\">where each letter goes and who is authorised to pick it up.<\/strong><\/p>\n      <p class=\"lead anim mt-6\" style=\"--d:.8s;\">Receiving an SMS, roaming abroad, being tracked by a surveillance vendor: all the same sorting logic, used three different ways.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 10. SS7 stack -->\n<section class=\"slide\" data-label=\"SS7 stack\" data-act=\"Act I\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">How the sorting system is organised<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act I<\/span><\/div>\n    <div class=\"col grow justify-center gap-4\">\n      <div class=\"panel anim\" style=\"--d:.3s; border-left:3px solid var(--ac-green);\"><div class=\"row justify-between items-baseline\"><div class=\"panel-title\" style=\"margin:0;\">MAP<\/div><span class=\"mono muted\" style=\"font-size:22px;\">the operations \u2014 contents of the envelopes<\/span><\/div><\/div>\n      <div class=\"panel anim\" style=\"--d:.5s;\"><div class=\"row justify-between items-baseline\"><div class=\"panel-title\" style=\"margin:0;\">TCAP<\/div><span class=\"mono muted\" style=\"font-size:22px;\">transactions \u2014 the receipts<\/span><\/div><\/div>\n      <div class=\"panel anim\" style=\"--d:.7s;\"><div class=\"row justify-between items-baseline\"><div class=\"panel-title\" style=\"margin:0;\">SCCP<\/div><span class=\"mono muted\" style=\"font-size:22px;\">routing \u2014 the address labels<\/span><\/div><\/div>\n      <div class=\"panel anim\" style=\"--d:.9s;\"><div class=\"row justify-between items-baseline\"><div class=\"panel-title\" style=\"margin:0;\">MTP<\/div><span class=\"mono muted\" style=\"font-size:22px;\">physical / network \u2014 the roads and vans<\/span><\/div><\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 11. Where the vuln lives -->\n<section class=\"slide black\" data-label=\"Where the vuln lives\" data-act=\"Act I\">\n  <div class=\"pad center items-center text-center\">\n    <p class=\"eyebrow anim muted\" style=\"--d:.1s;\">The critical thing for this talk<\/p>\n    <h2 class=\"title big anim mt-6\" style=\"--d:.3s; max-width:1600px;\">Everything at TCAP and above is encoded in <span class=\"red\">ASN.1 BER<\/span>.<\/h2>\n    <p class=\"lead anim mt-8\" style=\"--d:.8s;\">The same specification from Geneva, 1984. That encoding layer is where the vulnerability lives.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 12. Inspect / Decide / Act -->\n<section class=\"slide\" data-label=\"Inspect / Decide / Act\" data-act=\"Act I\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">The signalling firewall workflow<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act I<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"row gap-6 items-stretch\">\n        <div class=\"panel grow anim\" style=\"--d:.3s;\"><div class=\"mono red\" style=\"font-size:24px; font-weight:700; letter-spacing:1.5pt;\">INSPECT<\/div><p class=\"body mt-3\" style=\"font-size:25px;\">Decode the PDU. Extract TCAP and MAP. Identify opcode, subscriber ID, source address.<\/p><\/div>\n        <div class=\"panel grow anim\" style=\"--d:.55s;\"><div class=\"mono red\" style=\"font-size:24px; font-weight:700; letter-spacing:1.5pt;\">DECIDE<\/div><p class=\"body mt-3\" style=\"font-size:25px;\">Apply GSMA FS.11 category rules. Location query from an unknown foreign source? Target on the home network?<\/p><\/div>\n        <div class=\"panel grow anim\" style=\"--d:.8s;\"><div class=\"mono red\" style=\"font-size:24px; font-weight:700; letter-spacing:1.5pt;\">ACT<\/div><p class=\"body mt-3\" style=\"font-size:25px;\">Block, allow, or alert.<\/p><\/div>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 13. The conditional -->\n<section class=\"slide deep\" data-label=\"The conditional\" data-act=\"Act I\">\n  <div class=\"pad center items-center text-center\">\n    <h2 class=\"title big anim\" style=\"--d:.2s; max-width:1600px;\">This works <span class=\"red\">when the firewall can decode the PDU correctly.<\/span><\/h2>\n    <p class=\"lead anim mt-10\" style=\"--d:.7s;\">That conditional is doing a lot of work. Keep it in mind for the rest of the talk.<\/p>\n  <\/div>\n<\/section>\n\n<!-- ============================================================ ACT II ============================================================ -->\n\n<!-- 14. Act II divider -->\n<section class=\"slide black\" data-label=\"Act II\" data-act=\"Act II\">\n  <div class=\"pad center\">\n    <div class=\"mono red anim-pop\" style=\"--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;\">II<\/div>\n    <h1 class=\"title big anim mt-6\" style=\"--d:.4s;\">The flexibility problem<\/h1>\n    <p class=\"lead anim mt-6\" style=\"--d:.7s;\">You need to see the bytes to understand the bypasses.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 15. TLV triple -->\n<section class=\"slide\" data-label=\"TLV triple\" data-act=\"Act II\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Every BER element<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act II<\/span><\/div>\n    <div class=\"col grow justify-center items-center\">\n      <div class=\"row gap-8 items-stretch anim-byte\" style=\"--d:.3s;\">\n        <div class=\"panel\" style=\"border-left:3px solid var(--ac-red); min-width:360px;\"><div class=\"panel-title\">Tag<\/div><p class=\"body\" style=\"font-size:24px;\">What the element is.<\/p><\/div>\n        <div class=\"panel\" style=\"border-left:3px solid var(--ac-blue); min-width:360px;\"><div class=\"panel-title\">Length<\/div><p class=\"body\" style=\"font-size:24px;\">How many bytes follow.<\/p><\/div>\n        <div class=\"panel\" style=\"border-left:3px solid var(--ac-green); min-width:360px;\"><div class=\"panel-title\">Value<\/div><p class=\"body\" style=\"font-size:24px;\">The data.<\/p><\/div>\n      <\/div>\n      <p class=\"lead anim mt-12 text-center maxw-1500\" style=\"--d:.8s;\">In the normal case, everything is compact and predictable. Firewalls pattern-match these known byte sequences. <strong class=\"white\">But BER enshrined options in the specification.<\/strong><\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 16. Tags: 80 vs 9F 00 -->\n<section class=\"slide deep\" data-label=\"Tags: 80 vs 9F 00\" data-act=\"Act II\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Tag layer<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act II<\/span><\/div>\n    <div class=\"col grow justify-center items-center\">\n      <h2 class=\"title anim text-center\" style=\"--d:.2s; max-width:1500px;\">The IMSI tag. One byte, or two.<\/h2>\n      <div class=\"row gap-16 mt-12 items-center\">\n        <div class=\"col items-center gap-4 anim-byte\" style=\"--d:.5s;\">\n          <div class=\"hexrow\"><span class=\"byte md ok\">80<\/span><\/div>\n          <span class=\"byte-label\">standard form. one byte. every firewall knows it.<\/span>\n        <\/div>\n        <div class=\"mono muted anim\" style=\"--d:.9s; font-size:56px;\">=<\/div>\n        <div class=\"col items-center gap-4 anim-byte\" style=\"--d:1.1s;\">\n          <div class=\"hexrow\"><span class=\"byte md evil anim-glow\">9F<\/span><span class=\"byte md evil anim-glow\" style=\"animation-delay:.6s;\">00<\/span><\/div>\n          <span class=\"byte-label\">multi-octet form. identical meaning. two bytes.<\/span>\n        <\/div>\n      <\/div>\n      <p class=\"lead anim mt-12\" style=\"--d:1.4s;\">This form has never appeared in legitimate TCAP traffic in over 40 years. <strong class=\"white\">So most implementations never bothered to handle it.<\/strong><\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 17. Lengths -->\n<section class=\"slide\" data-label=\"Lengths\" data-act=\"Act II\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Length layer<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act II<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <h2 class=\"title anim\" style=\"--d:.2s;\">The value 8. Four legal encodings.<\/h2>\n      <div class=\"col gap-5 mt-10\" style=\"width:100%;\">\n        <div class=\"row items-center gap-8 anim-byte\" style=\"--d:.4s;\"><div class=\"hexrow\"><span class=\"byte sm\">08<\/span><\/div><span class=\"byte-label\" style=\"text-align:left;\">one byte. short form.<\/span><\/div>\n        <div class=\"row items-center gap-8 anim-byte\" style=\"--d:.6s;\"><div class=\"hexrow\"><span class=\"byte sm\">81<\/span><span class=\"byte sm\">08<\/span><\/div><span class=\"byte-label\" style=\"text-align:left;\">two bytes. long form.<\/span><\/div>\n        <div class=\"row items-center gap-8 anim-byte\" style=\"--d:.8s;\"><div class=\"hexrow\"><span class=\"byte sm\">82<\/span><span class=\"byte sm\">00<\/span><span class=\"byte sm\">08<\/span><\/div><span class=\"byte-label\" style=\"text-align:left;\">three bytes.<\/span><\/div>\n        <div class=\"row items-center gap-8 anim-byte\" style=\"--d:1s;\"><div class=\"hexrow\"><span class=\"byte sm\">84<\/span><span class=\"byte sm\">00<\/span><span class=\"byte sm\">00<\/span><span class=\"byte sm\">00<\/span><span class=\"byte sm\">08<\/span><\/div><span class=\"byte-label\" style=\"text-align:left;\">five bytes.<\/span><\/div>\n        <div class=\"row items-center gap-8 anim-byte\" style=\"--d:1.25s;\"><div class=\"hexrow\"><span class=\"byte sm evil\">80<\/span><span class=\"mono muted\" style=\"font-size:34px;\">. . . scan until<\/span><span class=\"byte sm\">00<\/span><span class=\"byte sm\">00<\/span><\/div><span class=\"byte-label\" style=\"text-align:left;\">indefinite. flips \"read N bytes\" to \"search for a terminator\".<\/span><\/div>\n      <\/div>\n      <p class=\"lead anim mt-10\" style=\"--d:1.5s;\">All valid BER. None appear in normal traffic. <strong class=\"white\">All of them are potential evasion vectors.<\/strong><\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 18. The attacker's question -->\n<section class=\"slide black\" data-label=\"The attacker's question\" data-act=\"Act II\">\n  <div class=\"pad center\">\n    <p class=\"eyebrow anim muted\" style=\"--d:.1s;\">The frame that makes everything click<\/p>\n    <h2 class=\"title big anim mt-8\" style=\"--d:.4s; max-width:1600px;\">What legal encoding will the <span class=\"red\">firewall's parser choke on<\/span>, while the <span class=\"white\">end node accepts it?<\/span><\/h2>\n    <p class=\"lead anim mt-10\" style=\"--d:1s;\">That is it. That is the entire attack surface.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 19. Split path HERO -->\n<section class=\"slide deep\" data-label=\"Firewall vs end node\" data-act=\"Act II\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">The attack model, stated plainly<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act II<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"row items-center\" style=\"width:100%; gap:0;\">\n        <div class=\"col items-center gap-4 anim-byte\" style=\"--d:.3s;\">\n          <div class=\"hexrow\" style=\"gap:10px;\"><span class=\"byte xs evil\">9F<\/span><span class=\"byte xs evil\">00<\/span><span class=\"byte xs\">08<\/span><\/div>\n          <span class=\"byte-label\" style=\"max-width:200px;\">crafted MAP message. one unusual encoding.<\/span>\n        <\/div>\n        <svg width=\"280\" height=\"360\" viewBox=\"0 0 280 360\" style=\"flex-shrink:0;\">\n          <path class=\"draw\" style=\"--len:420; --d:.7s;\" d=\"M0,180 H120 C160,180 160,80 200,80 H280\" fill=\"none\" stroke=\"var(--ac-green)\" stroke-width=\"3\"/>\n          <path class=\"draw\" style=\"--len:420; --d:.9s;\" d=\"M0,180 H120 C160,180 160,280 200,280 H280\" fill=\"none\" stroke=\"var(--ac-red)\" stroke-width=\"3\"/>\n        <\/svg>\n        <div class=\"col grow gap-6\">\n          <div class=\"node firewall anim\" style=\"--d:1.2s;\"><span class=\"node-kind\">The firewall<\/span><span class=\"node-name\">Chokes on the unusual form<\/span><p class=\"body\" style=\"font-size:23px; margin-top:6px;\">Cannot extract the IMSI. Cannot apply policy. Falls to its default. Historically that default is <span class=\"red\">permit<\/span>.<\/p><\/div>\n          <div class=\"node endnode anim\" style=\"--d:1.5s;\"><span class=\"node-kind\">The end node (HLR / VLR / MSC)<\/span><span class=\"node-name\">Decodes it correctly<\/span><p class=\"body\" style=\"font-size:23px; margin-top:6px;\">A different, older decoder. Processes the query. <span class=\"red\">Returns Layla's location.<\/span><\/p><\/div>\n        <\/div>\n      <\/div>\n      <p class=\"lead anim mt-10\" style=\"--d:1.8s;\">No protocol vulnerability. No software bug. <strong class=\"white\">A decoder implementation gap between two boxes on the same network.<\/strong> BER supplies an unlimited number of ways to create it.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- ============================================================ ACT III ============================================================ -->\n\n<!-- 20. Act III divider + timeline -->\n<section class=\"slide black\" data-label=\"Act III\" data-act=\"Act III\">\n  <div class=\"pad\">\n    <div class=\"col grow justify-center\">\n      <div class=\"mono red anim-pop\" style=\"--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;\">III<\/div>\n      <h1 class=\"title big anim mt-4\" style=\"--d:.4s;\">Seven bypasses, one root cause<\/h1>\n      <p class=\"lead anim mt-6\" style=\"--d:.7s;\">Between 2018 and 2024, seven distinct firewall bypasses were publicly documented. Different layers. Different researchers. One question.<\/p>\n      <div class=\"timeline mt-16 anim-fade\" style=\"--d:1s; height:90px;\">\n        <div class=\"track\"><div class=\"fill anim-wipe\" style=\"--d:1.2s;\"><\/div><\/div>\n        <div class=\"tl-points\">\n          <div class=\"tl-point\"><div class=\"yr\">2018<\/div><div class=\"dot\"><\/div><div class=\"lbl\">Double MAP, Long TCAP ID<\/div><\/div>\n          <div class=\"tl-point\"><div class=\"yr\">2019<\/div><div class=\"dot\"><\/div><div class=\"lbl\">Global Opcode<\/div><\/div>\n          <div class=\"tl-point\"><div class=\"yr\">2022<\/div><div class=\"dot\"><\/div><div class=\"lbl\">Extended App Context<\/div><\/div>\n          <div class=\"tl-point\"><div class=\"yr\">2024<\/div><div class=\"dot\"><\/div><div class=\"lbl\">The 9F 00 technique<\/div><\/div>\n        <\/div>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 21. Three layers -->\n<section class=\"slide\" data-label=\"Three layers\" data-act=\"Act III\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Grouped by where they operate in the TLV<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act III<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"row gap-6 items-stretch\">\n        <div class=\"panel grow anim\" style=\"--d:.3s; border-top:3px solid var(--ac-red);\"><div class=\"panel-title\">Tag layer<\/div><p class=\"body\" style=\"font-size:25px;\">Manipulate the type identifier bytes.<\/p><\/div>\n        <div class=\"panel grow anim\" style=\"--d:.55s; border-top:3px solid var(--ac-blue);\"><div class=\"panel-title\">Length layer<\/div><p class=\"body\" style=\"font-size:25px;\">Manipulate how many bytes the parser expects to read.<\/p><\/div>\n        <div class=\"panel grow anim\" style=\"--d:.8s; border-top:3px solid var(--ac-green);\"><div class=\"panel-title\">Semantic layer<\/div><p class=\"body\" style=\"font-size:25px;\">Normal encoding, but exploit how messages are structured or classified.<\/p><\/div>\n      <\/div>\n      <p class=\"lead anim mt-12\" style=\"--d:1.1s;\">The two I will spend most time on sit at the <span class=\"red\">tag layer<\/span>, because they show the 1984 specification at work most directly.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 22. 9F 00 HERO morph -->\n<section class=\"slide deep\" data-label=\"The 9F 00 technique\" data-act=\"Act III\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Tag layer . Enea TIU, Q4 2024 . disclosed July 2025<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Technique 01<\/span><\/div>\n    <div class=\"col grow justify-center items-center\">\n      <div class=\"col items-center gap-6 anim-byte\" style=\"--d:.3s;\">\n        <span class=\"byte-label\" style=\"white-space:nowrap;\">Normal PSI. The IMSI field begins<\/span>\n        <div class=\"hexrow\"><span class=\"byte md ok\">80<\/span><span class=\"byte md\">08<\/span><\/div>\n      <\/div>\n      <div class=\"mono red anim-pop\" style=\"--d:.9s; font-size:64px; margin:8px 0;\">&darr;<\/div>\n      <div class=\"col items-center gap-6 anim-byte\" style=\"--d:1.2s;\">\n        <div class=\"hexrow\"><span class=\"byte md evil anim-glow\">9F<\/span><span class=\"byte md evil anim-glow\" style=\"animation-delay:.5s;\">00<\/span><span class=\"byte md\">08<\/span><\/div>\n        <span class=\"byte-label\" style=\"white-space:nowrap;\">The bypass. Semantically identical under BER. One extra byte.<\/span>\n      <\/div>\n      <p class=\"lead text-center anim mt-12 maxw-1500\" style=\"--d:1.7s;\">The firewall cannot resolve <span class=\"mono red\">9F 00<\/span> back to tag zero. No IMSI, no subscriber check. The PSI passes. The HLR reads it without complaint and returns the location.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 23. 9F 00 line -->\n<section class=\"slide black\" data-label=\"Legal until needed\" data-act=\"Act III\">\n  <div class=\"pad center items-center text-center\">\n    <h2 class=\"title big anim\" style=\"--d:.2s; max-width:1500px;\">The encoding was always legal.<\/h2>\n    <h2 class=\"title big anim mt-4\" style=\"--d:.7s; max-width:1500px;\">Nobody needed to use it <span class=\"red\">until someone needed to evade.<\/span><\/h2>\n  <\/div>\n<\/section>\n\n<!-- 24. Global Opcode -->\n<section class=\"slide deep\" data-label=\"Global Opcode\" data-act=\"Act III\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Tag layer . Puzankov, Positive Technologies, HITB Amsterdam 2019<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Technique 02<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <h2 class=\"title anim\" style=\"--d:.2s;\">Same operation. Unrecognised syntax.<\/h2>\n      <p class=\"lead anim mt-6\" style=\"--d:.4s;\">Opcode 70 is ProvideSubscriberInfo, the location query. Normally a local integer.<\/p>\n      <div class=\"row gap-12 mt-10 items-center\">\n        <div class=\"col items-center gap-3 anim-byte\" style=\"--d:.7s;\"><div class=\"hexrow\"><span class=\"byte sm\">02<\/span><span class=\"byte sm\">01<\/span><span class=\"byte sm\">46<\/span><\/div><span class=\"byte-label\" style=\"white-space:nowrap;\">local form. firewalls pattern-match this.<\/span><\/div>\n        <div class=\"mono muted anim\" style=\"--d:1s; font-size:48px;\">vs<\/div>\n        <div class=\"col items-center gap-3 anim-byte\" style=\"--d:1.2s;\"><div class=\"hexrow\"><span class=\"byte sm evil\" style=\"white-space:nowrap;\">Global OID<\/span><\/div><span class=\"byte-label\" style=\"white-space:nowrap;\">same operation. different bytes. no match.<\/span><\/div>\n      <\/div>\n      <p class=\"lead anim mt-10\" style=\"--d:1.6s;\">Equipment from four vendors responded normally. <strong class=\"white\">Nobody had tested for it, because nobody had ever seen one in live traffic.<\/strong><\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 25. Length + semantic group -->\n<section class=\"slide\" data-label=\"Length & semantic\" data-act=\"Act III\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Confirming the principle, not extending it<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Techniques 03 to 05<\/span><\/div>\n    <div class=\"col grow justify-center gap-5\">\n      <div class=\"panel accent anim\" style=\"--d:.3s; border-left-color:var(--ac-blue);\"><div class=\"row justify-between items-baseline gap-6\"><div class=\"panel-title\" style=\"margin:0; white-space:nowrap;\">Long TCAP ID<\/div><span class=\"mono muted\" style=\"font-size:20px; white-space:nowrap;\">length layer . 2018 / 2022<\/span><\/div><p class=\"body mt-2\" style=\"font-size:25px;\">Transaction IDs are normally four bytes. Use eight. Fixed-size buffers truncate, overflow, or lose sync. Everything downstream is misread.<\/p><\/div>\n      <div class=\"panel accent anim\" style=\"--d:.55s; border-left-color:var(--ac-green);\"><div class=\"row justify-between items-baseline gap-6\"><div class=\"panel-title\" style=\"margin:0; white-space:nowrap;\">Double MAP<\/div><span class=\"mono muted\" style=\"font-size:20px; white-space:nowrap;\">semantic layer . CVD-2018-0015<\/span><\/div><p class=\"body mt-2\" style=\"font-size:25px;\">TCAP can carry multiple components. Pack two: the first benign, the second the attack. The firewall approves the first and passes the whole message. The node processes both.<\/p><\/div>\n      <div class=\"panel accent anim\" style=\"--d:.8s; border-left-color:var(--ac-green);\"><div class=\"row justify-between items-baseline gap-6\"><div class=\"panel-title\" style=\"margin:0; white-space:nowrap;\">Extended Application Context<\/div><span class=\"mono muted\" style=\"font-size:20px; white-space:nowrap;\">semantic layer . 2022<\/span><\/div><p class=\"body mt-2\" style=\"font-size:25px;\">Pad the Application Context OID with extra trailing bytes. Still a valid OID, but not a recognised 3GPP context. The firewall cannot classify the dialogue.<\/p><\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 26. Seven / three / one -->\n<section class=\"slide black\" data-label=\"Seven, three, one\" data-act=\"Act III\">\n  <div class=\"pad center items-center text-center\">\n    <div class=\"row gap-16 items-baseline justify-center anim-pop\" style=\"--d:.2s;\">\n      <div class=\"col items-center\"><div class=\"mono red\" style=\"font-size:160px; font-weight:700; line-height:1;\">7<\/div><div class=\"byte-label mt-2\">techniques<\/div><\/div>\n      <div class=\"col items-center\"><div class=\"mono white\" style=\"font-size:160px; font-weight:700; line-height:1;\">3<\/div><div class=\"byte-label mt-2\">layers<\/div><\/div>\n      <div class=\"col items-center\"><div class=\"mono white\" style=\"font-size:160px; font-weight:700; line-height:1;\">1<\/div><div class=\"byte-label mt-2\">attacker's question<\/div><\/div>\n    <\/div>\n    <p class=\"lead anim mt-16\" style=\"--d:.8s;\">Each one is not a new vulnerability. It is a new confirmation of the same principle.<\/p>\n  <\/div>\n<\/section>\n\n<!-- ============================================================\n     ACT IV \u2014 THE DEVELOPER'S TRAIL  (rewritten, expanded to 10 slides)\n     ============================================================ -->\n\n<!-- 27. Act IV divider -->\n<section class=\"slide black\" data-label=\"Act IV\" data-act=\"Act IV\">\n  <div class=\"pad center\">\n    <div class=\"mono red anim-pop\" style=\"--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;\">IV<\/div>\n    <h1 class=\"title big anim mt-6\" style=\"--d:.4s;\">The developer's trail<\/h1>\n    <p class=\"lead anim mt-8\" style=\"--d:.9s;\">Everything in Act III came from packets. You see the footprint and infer the boot.<\/p>\n    <p class=\"lead anim mt-4\" style=\"--d:1.2s;\"><strong class=\"white\">Not a footprint in traffic. The boot itself, in source code, with a receipt.<\/strong><\/p>\n  <\/div>\n<\/section>\n\n<!-- 28. Attribution \u2014 the journalism -->\n<section class=\"slide deep\" data-label=\"The attribution\" data-act=\"Act IV\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">First, the attribution \u2014 so you do not take my word for any of it<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act IV<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"row gap-8 items-stretch\">\n        <div class=\"panel grow anim\" style=\"--d:.35s; border-left:3px solid var(--ac-red);\">\n          <div class=\"mono red\" style=\"font-size:20px; font-weight:700; letter-spacing:1.5pt;\">GHOST IN THE NETWORK<\/div>\n          <div class=\"panel-title mt-3\">Lighthouse Reports, 2023<\/div>\n          <p class=\"body mt-2\" style=\"font-size:24px;\">With Der Spiegel, Haaretz, Mediapart, Tamedia. A Swiss operator, Andreas Fink, and Fink Telecom Services. Infrastructure used to track locations and redirect SMS for surveillance clients, including Israel's Rayzone Group.<\/p>\n        <\/div>\n        <div class=\"panel grow anim\" style=\"--d:.6s; border-left:3px solid var(--ac-red);\">\n          <div class=\"mono red\" style=\"font-size:20px; font-weight:700; letter-spacing:1.5pt;\">TWO FACTOR INSECURITY<\/div>\n          <div class=\"panel-title mt-3\">Bloomberg + Lighthouse, 2025<\/div>\n          <p class=\"body mt-2\" style=\"font-size:24px;\">A whistleblower dataset: roughly a million 2FA messages, for 1,000+ companies \u2014 Google, Meta, Amazon, Signal, WhatsApp, banks, crypto \u2014 every one routed through Fink's network.<\/p>\n        <\/div>\n      <\/div>\n      <p class=\"lead anim mt-10\" style=\"--d:.95s;\">The GSMA advised members to terminate his global titles. A UK regulator banned global-title leasing, citing this work. <strong class=\"white\">The attribution is not mine. It is published, corroborated, and it has already moved regulators.<\/strong><\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 29. The Mexico line + Fink's denial -->\n<section class=\"slide black\" data-label=\"Mexico / the denial\" data-act=\"Act IV\">\n  <div class=\"pad center items-center text-center\">\n    <p class=\"eyebrow anim muted\" style=\"--d:.1s;\">One case, on the record<\/p>\n    <h2 class=\"title anim mt-6\" style=\"--d:.3s; max-width:1650px;\">A global title leased by Fink was traced to an attempt to pull location data from a Mexican journalist's phone. <span class=\"red\">The next day, that journalist was shot dead.<\/span><\/h2>\n    <p class=\"lead anim mt-10\" style=\"--d:.9s; max-width:1500px;\">Fink denies wrongdoing and attributes any abuse to downstream customers. <strong class=\"white\">Hold onto that. I will come back to it.<\/strong><\/p>\n  <\/div>\n<\/section>\n\n<!-- 30. What the journalists didn't do -->\n<section class=\"slide deep\" data-label=\"Read the code\" data-act=\"Act IV\">\n  <div class=\"pad center items-center text-center\">\n    <h2 class=\"title big anim\" style=\"--d:.2s; max-width:1500px;\">What the journalists didn't do<br>was read his code.<\/h2>\n    <p class=\"lead anim mt-10\" style=\"--d:.7s;\"><strong class=\"red\">So I did.<\/strong><\/p>\n  <\/div>\n<\/section>\n\n<!-- 31. The repo -->\n<section class=\"slide\" data-label=\"ulibgsmmap\" data-act=\"Act IV\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">A public GitHub repository<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act IV<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <h2 class=\"title anim\" style=\"--d:.2s;\"><span class=\"mono red\">ulibgsmmap<\/span>. A complete MAP layer in Objective-C.<\/h2>\n      <div class=\"row gap-12 mt-12\">\n        <div class=\"col items-start anim-pop\" style=\"--d:.5s;\"><div class=\"mono white\" style=\"font-size:96px; font-weight:700; line-height:1;\">513<\/div><div class=\"byte-label mt-2\" style=\"text-align:left;\">commits<\/div><\/div>\n        <div class=\"col items-start anim-pop\" style=\"--d:.7s;\"><div class=\"mono white\" style=\"font-size:96px; font-weight:700; line-height:1;\">7<\/div><div class=\"byte-label mt-2\" style=\"text-align:left;\">years of development<\/div><\/div>\n        <div class=\"col items-start anim-pop\" style=\"--d:.9s;\"><div class=\"mono white\" style=\"font-size:96px; font-weight:700; line-height:1;\">1<\/div><div class=\"byte-label mt-2\" style=\"text-align:left;\">author<\/div><\/div>\n      <\/div>\n      <p class=\"lead anim mt-12\" style=\"--d:1.2s;\">Not a prototype. It underpins commercial telecom products.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 32. flag65711 + the distinction -->\n<section class=\"slide deep\" data-label=\"flag65711\" data-act=\"Act IV\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Inside the ProvideSubscriberInfo encoder<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act IV<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"hexrow anim-byte\" style=\"--d:.15s;\"><span class=\"byte sm evil anim-glow\">_flag65711<\/span><\/div>\n      <h2 class=\"title anim mt-6\" style=\"--d:.3s;\">An undocumented boolean flag.<\/h2>\n      <p class=\"lead anim mt-6\" style=\"--d:.5s;\">When set, the encoder injects four empty ASN.1 objects into the PSI at context tags 5, 6, 7, and 11. No data. Structurally valid BER, but semantically wrong \u2014 designed to confuse decoders that enforce strict field ordering.<\/p>\n      <div class=\"row gap-5 mt-8 anim-byte\" style=\"--d:.9s;\">\n        <span class=\"byte sm ghost\">tag 5<\/span><span class=\"byte sm ghost\">tag 6<\/span><span class=\"byte sm ghost\">tag 7<\/span><span class=\"byte sm ghost\">tag 11<\/span>\n      <\/div>\n      <div class=\"panel accent anim mt-8\" style=\"--d:1.2s; border-left-color:var(--ac-blue);\">\n        <p class=\"body\" style=\"font-size:25px; color:var(--text-primary);\"><strong class=\"white\">This is not the 9F 00 technique.<\/strong> That was a multi-octet tag on the IMSI \u2014 Enea's finding, a different vendor in their telling. This is a separate malformation, in a different part of the message, found a different way. What connects them is the principle: a legal-but-unusual encoding that creates a decoder divergence.<\/p>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 33. The name -->\n<section class=\"slide black\" data-label=\"The name 65711\" data-act=\"Act IV\">\n  <div class=\"pad center items-center text-center\">\n    <div class=\"hexrow justify-center anim-pop\" style=\"--d:.15s;\"><span class=\"mono red\" style=\"font-size:150px; font-weight:700; line-height:1;\">65711<\/span><\/div>\n    <p class=\"lead anim mt-10\" style=\"--d:.6s; max-width:1500px;\">Not a 3GPP reference. Not a bug ID. Not an opcode. It appears nowhere in any public documentation. <strong class=\"white\">I don't know what it refers to.<\/strong><\/p>\n    <p class=\"lead anim mt-6\" style=\"--d:1s;\">I'll show you the timeline and let you draw your own conclusion.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 34. Git commit timeline HERO -->\n<section class=\"slide\" data-label=\"Git commit timeline\" data-act=\"Act IV\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Where this stops being a code finding and becomes a story<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">git log<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"commits maxw-1500\">\n        <div class=\"commit anim\" style=\"--d:.3s;\">\n          <div class=\"when\">16 Aug 2020<small>\"flag65711 &amp; call priority added\"<\/small><\/div>\n          <div class=\"what\">The flag is introduced. And it ships with a bug: a variable that should be tagged 5 is tagged 6.<\/div>\n        <\/div>\n        <div class=\"commit anim\" style=\"--d:.7s;\">\n          <div class=\"when\">17 Sep 2020<small>commit message: \"work\"<\/small><\/div>\n          <div class=\"what\">One word. Two one-line changes. The tag number is corrected from 6 to 5. A second copy-paste bug is fixed.<\/div>\n        <\/div>\n        <div class=\"commit anim\" style=\"--d:1.1s;\">\n          <div class=\"when red\">32 days<small>introduction to correction<\/small><\/div>\n          <div class=\"what\">Wrong tag numbers don't throw a compiler error. They produce a PDU that is structurally fine but does not achieve the intended effect.<\/div>\n        <\/div>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 35. Inference, honestly labelled -->\n<section class=\"slide black\" data-label=\"Inference, not proof\" data-act=\"Act IV\">\n  <div class=\"pad center items-center text-center\">\n    <p class=\"eyebrow anim muted\" style=\"--d:.1s;\">Let me be honest about what this is and isn't<\/p>\n    <h2 class=\"title big anim mt-6\" style=\"--d:.3s; max-width:1650px;\">I can't prove what happened in those 32 days. I can tell you what the pattern is <span class=\"red\">consistent with.<\/span><\/h2>\n    <p class=\"lead anim mt-10\" style=\"--d:.85s; max-width:1550px;\">The most parsimonious explanation for noticing a wrong tag, and caring enough to fix it, is that someone put it in front of a real decoder and it didn't do what they wanted. <strong class=\"white\">That's inference, not proof. But it's the iteration you do when you're deploying, not theorising.<\/strong><\/p>\n  <\/div>\n<\/section>\n\n<!-- 36. Three tools five weeks -->\n<section class=\"slide deep\" data-label=\"Three tools, five weeks\" data-act=\"Act IV\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">The same five-week window, August to September 2020<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act IV<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <h2 class=\"title anim\" style=\"--d:.2s;\">flag65711 was not alone.<\/h2>\n      <div class=\"row gap-6 mt-10 items-stretch\">\n        <div class=\"panel grow anim\" style=\"--d:.5s;\"><div class=\"mono red\" style=\"font-size:20px; font-weight:700; letter-spacing:1.5pt;\">MAP OPERATION<\/div><div class=\"panel-title mt-3\" style=\"font-size:30px;\">flag65711<\/div><p class=\"body\" style=\"font-size:22px;\">Empty objects injected at the operation layer.<\/p><\/div>\n        <div class=\"panel grow anim\" style=\"--d:.75s;\"><div class=\"mono red\" style=\"font-size:20px; font-weight:700; letter-spacing:1.5pt;\">DIALOGUE<\/div><div class=\"panel-title mt-3\" style=\"font-size:30px;\">unknownMapOpen2 / 3<\/div><p class=\"body\" style=\"font-size:22px;\">Undocumented AddressString fields in the handshake \u2014 framed as \"custom Ericsson fields\", matching nothing in Ericsson's specs. Named, literally, unknown.<\/p><\/div>\n        <div class=\"panel grow anim\" style=\"--d:1s;\"><div class=\"mono red\" style=\"font-size:20px; font-weight:700; letter-spacing:1.5pt;\">ADDRESS<\/div><div class=\"panel-title mt-3\" style=\"font-size:30px;\">skipTypeByte<\/div><p class=\"body\" style=\"font-size:22px;\">Strips the type and numbering-plan indicator. Non-conformant PDUs that different decoders parse differently.<\/p><\/div>\n      <\/div>\n      <p class=\"lead anim mt-10 text-center\" style=\"--d:1.3s;\"><strong class=\"white\">Three tools. Three layers. One sprint.<\/strong> You can watch plausible deniability being written into a commit message in real time.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 37. FTSExtension + OID -->\n<section class=\"slide\" data-label=\"OID signature\" data-act=\"Act IV\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">March 2020, five months before the bypasses<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act IV<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <p class=\"lead anim\" style=\"--d:.2s;\">First came <strong class=\"white\">FTSExtension<\/strong>: a private extension that embeds the client's IP address and system ID into every MAP PDU. Read the sequence \u2014 <strong class=\"white\">March: build billing and attribution. August, September: build evasion.<\/strong><\/p>\n      <p class=\"lead anim mt-6\" style=\"--d:.55s;\">You don't build billing for a capability you're not selling. That's not a research project. That's a product roadmap.<\/p>\n      <div class=\"panel accent anim-pop mt-10\" style=\"--d:.95s; background:linear-gradient(135deg, rgba(121,0,0,0.22), var(--bg-card));\">\n        <div class=\"mono muted\" style=\"font-size:20px; letter-spacing:1.5pt;\">ACTIONABLE TODAY<\/div>\n        <div class=\"hexrow mt-3\"><span class=\"mono red\" style=\"font-size:60px; font-weight:700;\">OID 2.16.756.5.40<\/span><\/div>\n        <p class=\"body mt-3\" style=\"font-size:25px; color:var(--text-primary);\">A fingerprint. It rides in the extension container of every MAP PDU this infrastructure emits. Any carrier running signalling monitoring can search for it right now and learn whether this traffic has crossed their network.<\/p>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 38. Back to the denial -->\n<section class=\"slide black\" data-label=\"The customers didn't write it\" data-act=\"Act IV\">\n  <div class=\"pad center items-center text-center\">\n    <p class=\"eyebrow anim muted\" style=\"--d:.1s;\">Fink says the abuse is his customers', not his<\/p>\n    <h2 class=\"title big anim mt-6\" style=\"--d:.3s; max-width:1650px;\">Maybe. But the customers <span class=\"red\">didn't write flag65711.<\/span><\/h2>\n    <p class=\"lead anim mt-10\" style=\"--d:.9s; max-width:1550px;\">The attribution layer, the three-layer evasion suite, the OID that tags it all \u2014 built, debugged, and shipped by one person, on one workstation, and pushed to a public repo for anyone to read.<\/p>\n  <\/div>\n<\/section>\n\n<!-- ============================================================ ACT V ============================================================ -->\n\n<!-- 39. Act V divider -->\n<section class=\"slide black\" data-label=\"Act V\" data-act=\"Act V\">\n  <div class=\"pad center\">\n    <div class=\"mono red anim-pop\" style=\"--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;\">V<\/div>\n    <h1 class=\"title big anim mt-6\" style=\"--d:.4s;\">The ammunition in the specification<\/h1>\n    <p class=\"lead anim mt-6\" style=\"--d:.7s;\">If you think of the seven techniques as a closed list \u2014 they are not.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 40. Automatable -->\n<section class=\"slide deep\" data-label=\"Automatable\" data-act=\"Act V\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">The methodology is itself automatable<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act V<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <h2 class=\"title anim\" style=\"--d:.2s;\">A straightforward fuzzing problem.<\/h2>\n      <div class=\"col gap-5 mt-10\">\n        <div class=\"row gap-6 items-baseline anim\" style=\"--d:.5s;\"><span class=\"mono red\" style=\"font-size:32px; font-weight:700;\">01<\/span><p class=\"body\" style=\"font-size:27px;\">Take a standard MAP PDU.<\/p><\/div>\n        <div class=\"row gap-6 items-baseline anim\" style=\"--d:.7s;\"><span class=\"mono red\" style=\"font-size:32px; font-weight:700;\">02<\/span><p class=\"body\" style=\"font-size:27px;\">Apply every legal BER variation to every field.<\/p><\/div>\n        <div class=\"row gap-6 items-baseline anim\" style=\"--d:.9s;\"><span class=\"mono red\" style=\"font-size:32px; font-weight:700;\">03<\/span><p class=\"body\" style=\"font-size:27px;\">Test each PDU against a battery of firewall implementations.<\/p><\/div>\n        <div class=\"row gap-6 items-baseline anim\" style=\"--d:1.1s;\"><span class=\"mono red\" style=\"font-size:32px; font-weight:700;\">04<\/span><p class=\"body\" style=\"font-size:27px;\">Every divergence between firewall and end node is a new evasion candidate.<\/p><\/div>\n      <\/div>\n      <p class=\"lead anim mt-10\" style=\"--d:1.4s;\"><strong class=\"white\">The specification is the seed corpus.<\/strong><\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 41. Two unexploited constructs -->\n<section class=\"slide\" data-label=\"Unexploited constructs\" data-act=\"Act V\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Two illustrative, unexploited<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act V<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"row gap-8 items-stretch\">\n        <div class=\"panel grow anim\" style=\"--d:.4s;\">\n          <div class=\"panel-title\">Indefinite-length encoding<\/div>\n          <div class=\"hexrow mt-2\" style=\"gap:10px;\"><span class=\"byte xs evil\">80<\/span><span class=\"mono muted\" style=\"font-size:26px;\">. . .<\/span><span class=\"byte xs\">00<\/span><span class=\"byte xs\">00<\/span><\/div>\n          <p class=\"body mt-4\" style=\"font-size:24px;\">Valid for any constructed type. MAP sequences are constructed. A decoder that does not implement it cannot tell where one element ends and the next begins.<\/p>\n        <\/div>\n        <div class=\"panel grow anim\" style=\"--d:.7s;\">\n          <div class=\"panel-title\">Constructed primitive<\/div>\n          <div class=\"hexrow mt-2\" style=\"gap:10px;\"><span class=\"byte xs\">IMSI<\/span><span class=\"mono muted\" style=\"font-size:26px;\">split across<\/span><span class=\"byte xs evil\">segments<\/span><\/div>\n          <p class=\"body mt-4\" style=\"font-size:24px;\">Split an OCTET STRING across multiple segments. A decoder expecting the primitive form will not recognise it. The IMSI becomes invisible to the firewall, legible to the node.<\/p>\n        <\/div>\n      <\/div>\n      <p class=\"lead anim mt-10\" style=\"--d:1s;\">And others: extended multi-octet tags beyond two bytes, nested indefinite lengths, mixed tagging modes. <strong class=\"white\">Each one legal. None in normal traffic. All worth testing.<\/strong><\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 42. A process, not an endpoint -->\n<section class=\"slide black\" data-label=\"A process, not an endpoint\" data-act=\"Act V\">\n  <div class=\"pad center items-center text-center\">\n    <p class=\"eyebrow anim muted\" style=\"--d:.1s;\">The point<\/p>\n    <h2 class=\"title big anim mt-6\" style=\"--d:.3s; max-width:1600px;\">The protocol provides the ammunition. Implementation gaps provide the targets.<\/h2>\n    <p class=\"lead anim mt-8\" style=\"--d:.8s;\">The seven techniques since 2018 are not an endpoint. They are evidence of a process that will keep producing new candidates.<\/p>\n  <\/div>\n<\/section>\n\n<!-- ============================================================ ACT VI ============================================================ -->\n\n<!-- 43. Act VI divider -->\n<section class=\"slide black\" data-label=\"Act VI\" data-act=\"Act VI\">\n  <div class=\"pad center\">\n    <div class=\"mono red anim-pop\" style=\"--d:.1s; font-size:var(--d-hero); font-weight:700; line-height:1;\">VI<\/div>\n    <h1 class=\"title big anim mt-6\" style=\"--d:.4s;\">How to survive this<\/h1>\n    <p class=\"lead anim mt-6\" style=\"--d:.7s;\">Six rules.<\/p>\n  <\/div>\n<\/section>\n\n<!-- 44. Rule 1 hero -->\n<section class=\"slide deep\" data-label=\"Rule 1: Fail closed\" data-act=\"Act VI\">\n  <div class=\"pad center\">\n    <div class=\"row items-baseline gap-8 anim\" style=\"--d:.15s;\"><span class=\"mono red\" style=\"font-size:120px; font-weight:700; line-height:1;\">01<\/span><span class=\"eyebrow muted\" style=\"font-size:24px;\">and I will say it twice<\/span><\/div>\n    <h2 class=\"title big anim mt-6\" style=\"--d:.4s;\">Fail closed on decode failure.<\/h2>\n    <p class=\"lead anim mt-8 maxw-1500\" style=\"--d:.8s;\">If your firewall cannot decode a PDU, drop it. If you cannot extract the IMSI from a ProvideSubscriberInfo, the PSI does not pass.<\/p>\n    <div class=\"panel accent anim-pop mt-10\" style=\"--d:1.1s; max-width:1200px;\"><p class=\"body\" style=\"font-size:30px; color:var(--text-primary);\">Default deny on decode failure defeats <strong class=\"red\">every<\/strong> technique in this talk, regardless of the encoding trick.<\/p><\/div>\n  <\/div>\n<\/section>\n\n<!-- 45. Rules 2 & 3 -->\n<section class=\"slide\" data-label=\"Rules 2 & 3\" data-act=\"Act VI\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Understand the flexibility without accepting it<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act VI<\/span><\/div>\n    <div class=\"col grow justify-center gap-8\">\n      <div class=\"rule anim\" style=\"--d:.3s;\"><div class=\"rn\">02<\/div><div><h3 class=\"rh\">Deploy a full BER decoder.<\/h3><p class=\"rd\">Not a pattern matcher. Multi-octet tags, indefinite lengths, long-form lengths, constructed primitives, all of it. The spec is public. Implement all of it.<\/p><\/div><\/div>\n      <div class=\"rule anim\" style=\"--d:.6s;\"><div class=\"rn\">03<\/div><div><h3 class=\"rh\">Enforce canonical encoding.<\/h3><p class=\"rd\">Decode fully, then require the shortest valid representation for each field. If the IMSI tag fits in one byte, require one byte. BER permits alternatives. Your policy does not have to.<\/p><\/div><\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 46. Rules 4 & 5 -->\n<section class=\"slide\" data-label=\"Rules 4 & 5\" data-act=\"Act VI\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">Valid BER is not the same as valid message<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act VI<\/span><\/div>\n    <div class=\"col grow justify-center gap-8\">\n      <div class=\"rule anim\" style=\"--d:.3s;\"><div class=\"rn\">04<\/div><div><h3 class=\"rh\">Validate semantics after decoding.<\/h3><p class=\"rd\">A PSI with empty objects at tags 5 to 11 parses without error, but it is semantically wrong. Schema validation against 3GPP catches flag65711-style attacks that survive BER decoding cleanly.<\/p><\/div><\/div>\n      <div class=\"rule anim\" style=\"--d:.6s;\"><div class=\"rn\">05<\/div><div><h3 class=\"rh\">Defence in depth.<\/h3><p class=\"rd\">No single control is sufficient. FS.11 categories, source GT allowlists, home-versus-roaming checks, rate limiting, an IDS alongside the firewall. Assume any one control will be bypassed.<\/p><\/div><\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 47. Rule 6 -->\n<section class=\"slide deep\" data-label=\"Rule 6: Share\" data-act=\"Act VI\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">The most systemically important, the most underdeveloped<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Act VI<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <span class=\"mono red anim\" style=\"--d:.15s; font-size:84px; font-weight:700; line-height:1;\">06<\/span>\n      <h2 class=\"title anim mt-4\" style=\"--d:.25s;\">Threat intelligence sharing.<\/h2>\n      <p class=\"lead anim mt-6\" style=\"--d:.5s; max-width:1500px;\">The IP security community shares indicators as routine. The signalling community does not yet do this at scale. It should.<\/p>\n      <div class=\"panel accent anim-pop mt-10\" style=\"--d:.9s;\"><p class=\"body\" style=\"font-size:27px; color:var(--text-primary);\">The OID <span class=\"mono red\">2.16.756.5.40<\/span> is the worked example. One researcher's forensic work becomes every carrier's detection signature. Build a shared registry of abuse Global Titles. Distribute OID-based signatures. <strong class=\"white\">Defenders must share knowledge the way attackers implicitly already do.<\/strong><\/p><\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- ============================================================ CLOSE ============================================================ -->\n\n<!-- 48. The asymmetry -->\n<section class=\"slide\" data-label=\"The asymmetry\" data-act=\"Close\">\n  <div class=\"pad\">\n    <div class=\"topbar\"><p class=\"eyebrow anim\" style=\"--d:.1s;\">The structural problem<\/p><span class=\"act-tag anim\" style=\"--d:.1s;\">Close<\/span><\/div>\n    <div class=\"col grow justify-center\">\n      <div class=\"row gap-12 items-stretch\">\n        <div class=\"panel grow anim\" style=\"--d:.3s; border-left:3px solid var(--ac-red);\"><div class=\"mono red\" style=\"font-size:22px; font-weight:700; letter-spacing:1.5pt;\">THE ATTACKER<\/div><p class=\"body mt-4\" style=\"font-size:30px; color:var(--text-primary);\">Find one legal-but-unhandled encoding that creates a decoder divergence.<\/p><\/div>\n        <div class=\"panel grow anim\" style=\"--d:.6s;\"><div class=\"mono muted\" style=\"font-size:22px; font-weight:700; letter-spacing:1.5pt;\">THE DEFENDER<\/div><p class=\"body mt-4\" style=\"font-size:30px; color:var(--text-primary);\">Handle every legal encoding correctly. No exceptions, no shortcuts, no default-permit on failure.<\/p><\/div>\n      <\/div>\n      <p class=\"lead anim mt-12\" style=\"--d:.95s;\">That asymmetry is why we have seen a new bypass every one to two years since 2018. You cannot patch a specification embedded in every carrier's infrastructure worldwide.<\/p>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 49. Back to Layla -->\n<section class=\"slide deep\" data-label=\"Back to Layla\" data-act=\"Close\">\n  <div class=\"pad\">\n    <div class=\"row items-center grow gap-16\">\n      <div class=\"radar anim-fade\" style=\"--d:.4s;\">\n        <div class=\"crosshair h\"><\/div><div class=\"crosshair v\"><\/div>\n        <div class=\"grid-ring\"><\/div><div class=\"grid-ring r2\"><\/div><div class=\"grid-ring r3\"><\/div>\n        <div class=\"ping\" style=\"--d:0s;\"><\/div><div class=\"ping\" style=\"--d:1.5s;\"><\/div>\n        <div class=\"pin\"><\/div>\n      <\/div>\n      <div class=\"col grow\" style=\"max-width:1000px;\">\n        <p class=\"eyebrow anim\" style=\"--d:.1s;\">Layla's carrier had a firewall. It was running.<\/p>\n        <h2 class=\"title anim mt-4\" style=\"--d:.3s;\">It met an encoding it had never seen in 40 years, could not extract the IMSI, and defaulted to permit.<\/h2>\n        <p class=\"lead anim mt-8\" style=\"--d:.7s;\">SS7 assumed a closed network of trusted carriers. BER assumed memory scarcity. Neither holds. But the encoding, with all its legal ambiguities, remains unchanged and unchangeable.<\/p>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/section>\n\n<!-- 50. Thank you -->\n<section class=\"slide black\" data-label=\"Thank you\" data-act=\"Close\">\n  <div class=\"pad center items-center text-center\">\n    <div class=\"hexrow justify-center anim-byte\" style=\"--d:.2s; gap:22px;\">\n      <span class=\"byte sm evil anim-glow\">9F<\/span>\n      <span class=\"byte sm evil anim-glow\" style=\"animation-delay:.7s;\">00<\/span>\n      <span class=\"byte sm evil anim-glow\" style=\"animation-delay:1.1s;\">08<\/span>\n    <\/div>\n    <h2 class=\"title big anim mt-10\" style=\"--d:.6s;\">Build decoders as flexible as the encoding they parse.<\/h2>\n    <p class=\"lead anim mt-6\" style=\"--d:.95s;\">Validate semantics. Share what you find. Above all, fail closed.<\/p>\n    <div class=\"row items-center gap-5 mt-16 anim\" style=\"--d:1.3s;\">\n      <span class=\"mono muted\" style=\"font-size:20px; letter-spacing:1.5pt;\">Thank you . Questions<\/span>\n    <\/div>\n  <\/div>\n<\/section>\n<\/div><\/div><\/div>\n<div id=\"hint\">move mouse to show controls \u00b7 Esc handled by presenter window<\/div>\n<script>\nconst stage=document.getElementById('stage');\nconst root=document.getElementById('root');\nconst fit=document.getElementById('fit');\nconst slides=[...stage.querySelectorAll('.slide')];\nlet cur=0;\nfunction scale(){\n  const s=Math.min(window.innerWidth/1920,window.innerHeight/1080);\n  // size the wrapper to the *scaled* dimensions so flexbox can center it\n  root.style.width=(1920*s)+'px';\n  root.style.height=(1080*s)+'px';\n  stage.style.transform='scale('+s+')';\n}\nwindow.addEventListener('resize',scale);scale();\nfunction show(i){\n  if(i<0)i=0; if(i>=slides.length)i=slides.length-1;\n  slides.forEach((s,n)=>s.classList.toggle('is-active',n===i));\n  // retrigger CSS entrance animations\n  const a=slides[i]; a.style.animation='none'; void a.offsetWidth; a.style.animation='';\n  cur=i;\n}\nshow(0);\n// cursor auto-hide\nlet ct;\nfunction poke(){document.body.classList.add('show-cursor');clearTimeout(ct);\n  ct=setTimeout(()=>document.body.classList.remove('show-cursor'),2000);}\nwindow.addEventListener('mousemove',poke);\n// receive commands from presenter\nwindow.addEventListener('message',e=>{\n  const d=e.data||{};\n  if(d.type==='goto' && d.index>=0)show(d.index);\n  if(d.type==='blank'){ fit.style.visibility = d.on ? 'hidden' : 'visible'; }\n  if(d.type==='ping' && window.opener)window.opener.postMessage({type:'stage-ready',index:cur},'*');\n});\n// local keys too (so the stage window works if focused)\nwindow.addEventListener('keydown',e=>{\n  if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();nav(1);}\n  else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();nav(-1);}\n  else if(e.key==='Home'){show(0);sync();}\n  else if(e.key==='End'){show(slides.length-1);sync();}\n  else if(e.key.toLowerCase()==='f'){\n    if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}\n    else{document.exitFullscreen&&document.exitFullscreen();}\n  }\n});\nfunction nav(dir){show(cur+dir);sync();}\nfunction sync(){if(window.opener)window.opener.postMessage({type:'stage-moved',index:cur},'*');}\nif(window.opener)window.opener.postMessage({type:'stage-ready',index:0},'*');\n<\/script><\/body><\/html>";
+const NOTES = ["COLD OPEN. (Black slide, then the bytes 9F 00 08 fade in.) Imagine a journalist. Call her Layla. She is investigating a story that powerful people want suppressed. She is careful. She uses encrypted messaging apps. She changes SIM cards regularly. What she does not know, what almost no one outside this room knows, is that someone has already queried her carrier's network for her location.", "Not by hacking her phone. Not by subpoenaing her records. By sending a single malformed network control message, eight bytes long, that the carrier's security firewall read and passed without understanding. I wanted you to know Layla first, because everything that follows is ultimately about her.", "The firewall saw 9F 00 08 and choked. The network node behind it read those same bytes, recognised them as a location request for her IMSI, and replied with the cell tower she was standing next to. In a moment I will show you the exact bytes that made that possible, why they are technically legal, and why the specification that permits them has been in continuous use since 1984.", "In 1984, a standards committee in Geneva published a specification for encoding data on computer networks. They had a problem. The systems that needed to talk were wildly different: mainframes, minicomputers, early PCs. Memory was expensive. So they made a pragmatic choice: they would allow the same piece of data to be encoded in multiple valid ways. A tag could be one byte, or two, or five. A length could be short form, long form, or not expressed at all.", "They called it ASN.1 Basic Encoding Rules. BER.", "That decision, give encoders flexibility and let decoders sort it out, made perfect sense in 1984. In 2026 it is being exploited to track mobile phones, intercept text messages, and conduct surveillance against targets who believe their carriers have deployed protections. Not because of software bugs. Not because of misconfiguration. Because the encoding format was designed with an ambiguity its creators never imagined would become an attack surface.", "Good afternoon. I am Ryan, I work at Applied Computing, and this talk is about how a forty-year-old encoding specification provides an inexhaustible supply of evasion techniques against the firewalls that are supposed to stop SS7 surveillance.", "Everything I am going to show you comes from published research by Enea, Positive Technologies, and the GSMA; a production SS7 library that is publicly available on GitHub; and an Osmocom testbed I built in Docker so I could demonstrate these attacks without touching a real network.", "ACT I. The architecture of trust. Before we go further, I want to give everyone, whether or not you live in the telecom world, a usable mental model.", "Think of SS7 as the postal sorting system of phone networks. It does not carry the letter. It does not carry your voice or your message content. It decides where each letter goes and who is authorised to pick it up. When you receive an SMS, SS7 knew which tower to route it to. When you roam, SS7 verified your SIM's credentials. And when a surveillance vendor tracks your phone, SS7 is the system they have found a way to abuse.", "Here is how the sorting system is organised. At the bottom sits MTP, the physical and network layer, the roads and vans. Above that is SCCP, which handles routing, the address labels on envelopes. Then TCAP, which manages transactions, the receipts that confirm a query was answered. And at the top, MAP: the actual operations, the contents of the envelopes. Operations like where is this subscriber right now, and give me the authentication keys for this SIM.", "The critical thing for this talk: MAP operations ride inside TCAP messages, and everything at the TCAP layer and above is encoded using ASN.1 BER, the same specification from Geneva in 1984. That encoding layer is where the vulnerability lives.", "Carriers know SS7 is abused. They have known for over a decade. The response is signalling firewalls at the interconnect boundary. The workflow has three steps. Inspect: decode the incoming PDU, extract TCAP and MAP, identify the opcode, the subscriber identifier, the source address. Decide: apply GSMA FS.11 category rules. Act: block, allow, or alert.", "This works when the firewall can decode the PDU correctly. That conditional is doing a lot of work. Keep it in mind for the rest of the talk.", "ACT II. The flexibility problem. Let me take you back to the encoding. You need to see the bytes to understand the bypasses.", "Every BER element is a TLV triple: Tag, Length, Value. The tag identifies what the element is. The length says how many bytes follow. The value is the data. In the normal case, everything is compact and predictable. A tag fits in one byte, a length fits in one byte, and firewalls pattern-match on these known byte sequences. But BER was built for a world that needed options, and it enshrined those options in the specification.", "Tags. In a standard ProvideSubscriberInfo message, the IMSI field is tagged with hex 80. One byte. Every signalling firewall on earth recognises it. But BER also says: if the tag number does not fit in one byte, extend it across multiple bytes. The encoding 9F 00 is semantically identical to 80, same class, same meaning, same field, just expressed in two bytes. This multi-octet form has never appeared in legitimate TCAP traffic in over forty years, which means most implementations never bothered to handle it.", "Lengths. The value 8 can be encoded as 08 in one byte, 81 08 in two, 82 00 08 in three, or 84 00 00 00 08 in five. All valid. All mean eight bytes follow. And then there is indefinite length: hex 80 in the length position, meaning I am not telling you how long this is, scan until you hit a 00 00 end marker. It flips the entire parsing model from read N bytes to search for a terminator. Every one of these is legal BER, none appear in normal traffic, and all are potential evasion vectors.", "Now here is the attack model, stated plainly. The attacker's question is always this: what legal encoding will the firewall's parser choke on, while the end node accepts it? That is it. That is the entire attack surface.", "The attacker crafts a MAP message where a security-critical field uses one of these valid-but-unusual encodings. The firewall's decoder hits the unusual form, fails or misparses, cannot check subscriber identity, and falls to its default action, which historically has been permit, because operational pressure favours availability over security. The end node runs a different decoder, maybe older, maybe a different vendor. It decodes correctly and returns Layla's location. The attacker does not need a protocol vulnerability or a software bug. They need a decoder implementation gap between two pieces of infrastructure on the same carrier's network. BER provides an unlimited supply.", "ACT III. Seven bypasses, one root cause. Between 2018 and 2024, seven distinct signalling firewall bypass techniques were publicly documented. Different protocol layers, different researchers, but every one is an answer to the same attacker's question.", "I want to group them by where in the TLV structure they operate. Tag-layer tricks manipulate the type identifier bytes. Length-layer tricks manipulate how many bytes the parser expects. Semantic-layer tricks stay within normal encoding but exploit how messages are structured or classified. The two I will spend the most time on sit at the tag layer.", "The 9F 00 technique, 2024. Detected by Enea's Threat Intelligence Unit in Q4 2024, disclosed publicly in July 2025. This is multi-octet tag encoding, deployed operationally against real carrier networks. Normal PSI encoding: the IMSI field starts with 80 08. The bypass version: 9F 00 08. Semantically identical under BER, one extra byte. The firewall has never encountered a multi-octet tag in TCAP, cannot resolve 9F 00 back to tag zero, cannot extract the IMSI, and the PSI passes. The HLR behind it reads 9F 00 without complaint and returns the location.", "The encoding was always legal. Nobody needed to use it until someone needed to evade.", "Global Opcode, 2019. Disclosed by Kirill Puzankov from Positive Technologies at HITB Amsterdam. MAP operations are identified by an opcode. Opcode 70 is ProvideSubscriberInfo, normally encoded as a local integer, 02 01 46. But the ASN.1 OPERATION macro also permits a Global OID form, a completely different byte sequence for the same operation. Firewalls pattern-match the local form, the Global OID form does not match, and the message passes. Puzankov showed equipment from four vendors responded normally. Nobody had tested for it because nobody had ever seen one in live traffic.", "The length and semantic techniques, more briefly. Long TCAP ID, 2018 to 2022, a length-layer trick: Transaction IDs are normally four bytes, use eight, and decoders with fixed-size buffers truncate, overflow, or lose sync. Double MAP, 2018, a semantic-layer trick filed as CVD-2018-0015: TCAP can carry multiple components, so pack two, the first benign and the second the attack; the firewall approves the first and passes the whole message. Extended Application Context, 2022: pad the Application Context OID with extra trailing bytes, still valid but not a recognised 3GPP context, so the firewall cannot classify the dialogue.", "Seven techniques. Three layers. One attacker's question. One structural answer. Each one is not a new vulnerability, it is a new confirmation of the same principle.", "ACT IV. The developer's trail. Everything in Act III came from packets. Someone, Enea, Positive Technologies, observed bypass traffic crossing a real network and reverse-engineered the technique from the bytes on the wire. That is the normal way these things are found. You see the footprint and you infer the boot. I want to show you something different now. Not a footprint in traffic. The boot itself, in source code, with a receipt.", "First, the attribution, because I am not going to ask you to take my word for any of it. In 2023, Lighthouse Reports, working with Der Spiegel, Haaretz, Mediapart and Tamedia, published an investigation into a Swiss telecom operator named Andreas Fink and his company, Fink Telecom Services. They documented his infrastructure being used to track locations and redirect SMS for surveillance clients, including Israel's Rayzone Group. In 2025, Bloomberg and Lighthouse followed up with a whistleblower dataset: roughly a million two-factor authentication messages, for over a thousand companies, Google, Meta, Amazon, Signal, WhatsApp, banks, crypto exchanges, every one of them routed through Fink's network. After the first investigation, the GSMA advised its members to terminate his global titles. A UK regulator banned global-title leasing outright, citing this work. So the attribution is not mine. It is published, corroborated, and it has already moved regulators.", "One case, on the record. A global title leased by Fink was traced to an attempt to pull location data from a Mexican journalist's phone. The next day, that journalist was shot dead. Fink, for the record, denies wrongdoing and attributes any abuse to downstream customers. Hold onto that. I will come back to it.", "What the journalists did not do was read his code. So I did.", "Fink maintains a public GitHub repository called ulibgsmmap, a complete Objective-C implementation of the MAP layer. It is not a prototype. Five hundred and thirteen commits. Seven years of development. One author. It underpins commercial telecom products.", "Inside the ProvideSubscriberInfo encoder, there is an undocumented boolean flag called _flag65711. When it is set, the encoder injects four extra empty ASN.1 objects into the PSI PDU, at context-specific tags 5, 6, 7, and 11. No data in any of them. Just empty tag-length pairs, structurally valid BER that will parse without error, but semantically wrong, designed to confuse decoders that enforce strict field ordering or reject unexpected elements. I want to be careful about what this is and is not. This is not the 9F 00 technique from Act III. That is a multi-octet tag on the IMSI, Enea's finding, a different vendor in Enea's telling. This is a separate malformation, in a different part of the message, found a different way. What connects them is the principle: both are legal-but-unusual encodings that create a decoder divergence.", "The name, 65711, is not a 3GPP reference. Not a bug ID. Not an opcode. It appears nowhere in any public documentation. I do not know what it refers to. I will show you the timeline and let you draw your own conclusion.", "Because the git history is where this stops being a static code finding and becomes a story. August 16, 2020: a commit titled flag65711 and call priority added. The flag is introduced, and it has a bug, a variable that should be tagged 5 is tagged 6. Thirty-two days later, September 17: a commit whose entire message is one word, work. Two one-line changes. The tag number is corrected from 6 to 5, and a second copy-paste bug is fixed.", "Now, I want to be honest about what this timeline is and is not. I cannot prove what happened in those thirty-two days. What I can tell you is what the pattern is consistent with. You do not correct the tag number on an undocumented bypass mechanism by re-reading your own code. Wrong tag numbers do not throw a compiler error. They produce a PDU that is structurally fine but does not achieve the intended effect. The most parsimonious explanation for noticing that, and caring enough to fix it with a one-word commit message, is that someone put it in front of a real decoder and it did not do what they wanted. That is inference, not proof. But it is the kind of iteration you do when you are deploying, not theorising.", "And flag65711 was not alone. In the same five-week window, three separate manipulation mechanisms appear across three protocol layers. flag65711 at the PSI operation layer. Then, September 4, a commit framed as support for custom Ericsson fields introduces two undocumented AddressString fields, unknownMapOpen2 and unknownMapOpen3, injected into the MAP dialogue handshake. The Ericsson framing is worth pausing on, because Ericsson's actual proprietary extensions are documented in their vendor specs, and these fields match nothing in them. They are named, literally, unknown. The same commit adds skipTypeByte, a flag that strips the type and numbering-plan indicator from an address, producing a non-conformant encoding that different decoders parse differently. Three tools. Three layers. One sprint. That is the moment, incidentally, where you can watch plausible deniability being written into a commit message in real time.", "And five months earlier, in March 2020, something quieter but arguably more revealing: a commit called fts extensions introduces a private enterprise extension, FTSExtension, that embeds the requesting client's IP address and system identifier into every MAP PDU, under the OID 2.16.756.5.40. Switzerland's country arc, Fink's private branch. Read the sequence as a whole. March: build the customer-attribution and billing layer. August and September: build the evasion capability. The billing came first. You do not build billing for a capability you are not selling. That is not a research project. That is a product roadmap. And that OID is the one concrete thing in this entire talk you can act on the moment you leave the room. It is a fingerprint. It rides inside the extension container of every MAP PDU this infrastructure emits. Any carrier running signalling monitoring can search for it right now and find out whether this traffic has ever crossed their network.", "Fink says the abuse is his customers', not his. Maybe. But the customers did not write flag65711. The attribution layer, the three-layer evasion suite, the OID that tags it all, those were built, debugged, and shipped by one person, on one workstation, and pushed to a public repo for anyone to read.", "ACT V. What hasn't been tried yet. The ammunition in the specification. I want to spend a moment on what this implies, because there is a structural point that is easy to miss if you think of the seven techniques as a closed list. They are not.", "The methodology that generated those seven techniques is itself automatable. Take a standard MAP PDU. Apply every legal BER variation, every alternative tag encoding, every length form, every structural option, to every field. Test each resulting PDU against a battery of firewall implementations. Every divergence between what the firewall rejects and what the end node accepts is a new evasion candidate. That is a straightforward fuzzing problem, and the specification is the seed corpus.", "Two illustrative unexploited constructs. Indefinite-length encoding places hex 80 in the length field and terminates with 00 00; it is valid for any constructed type, and MAP sequences are constructed, so a decoder that does not implement it cannot tell where one element ends and the next begins. Constructed primitive encoding allows an OCTET STRING, the type that carries an IMSI, to be split across multiple segments; a decoder expecting the primitive form will not recognise it, so the IMSI becomes invisible to the firewall and legible to the end node. There are others: extended multi-octet tags beyond two bytes, nested indefinite lengths, mixed tagging modes.", "The point is not to catalogue them exhaustively. The protocol provides the ammunition, implementation gaps provide the targets, and the methodology for finding new pairings can be systematically automated. The seven techniques since 2018 are not an endpoint. They are evidence of a process that will keep producing new bypass candidates as long as the encoding flexibility and the implementation gaps persist.", "ACT VI. How to survive this. Six rules.", "First, and I will say it twice: fail closed on decode failure. If your firewall cannot decode a PDU, drop it. If you cannot extract the IMSI from a ProvideSubscriberInfo, the PSI does not pass. This single rule, default deny on decode failure, defeats every technique in this talk. The reason it is not already the default is operational: blocking ambiguous-but-legitimate traffic risks dropped calls and failed roaming, so firewalls historically default to permit. Changing that is uncomfortable, and it is the only structurally sound response.", "Second: deploy a full BER decoder, not a pattern matcher. Multi-octet tags, indefinite lengths, long-form lengths, constructed primitives, all of it. The spec is public; implement all of it. Third: enforce canonical encoding. Decode fully, then verify the encoding was canonical, the shortest valid representation for each field. If the IMSI tag fits in one byte, require one byte. BER permits alternatives; your policy does not have to.", "Fourth: validate semantics after decoding. A PSI with empty objects at tags 5 through 11 is structurally valid BER and parses without error, but it is semantically wrong. Schema validation against the 3GPP specification catches flag65711-style attacks that survive BER decoding cleanly. Fifth: defence in depth. No single control is sufficient. FS.11 categories, source GT allowlists, home-versus-roaming checks, rate limiting, an IDS alongside the firewall. Assume any individual control will be bypassed.", "Sixth: threat intelligence sharing. This is the most systemically important and the most underdeveloped. The IP security community shares indicators of compromise as routine; the signalling community does not yet do this at scale. The OID 2.16.756.5.40 is a worked example: any carrier can search for it right now and learn whether that infrastructure has touched their network. One researcher's forensic work becomes every carrier's defensive capability. Build a shared registry of abuse Global Titles, distribute OID-based signatures, create a threat intelligence feed for signalling networks.", "CLOSE. The attacker's advantage is structural: find one legal-but-unhandled encoding that creates a decoder divergence. The defender's requirement is harder: handle every legal encoding correctly, with no exceptions, no shortcuts, and no default-permit on failure. That asymmetry is why we have seen a new bypass every one to two years since 2018, and why the unexploited constructs and the automatable methodology suggest the pace will not slow. You cannot patch a specification embedded in every carrier's infrastructure worldwide.", "Layla's carrier had a signalling firewall. It was configured. It was running. When the operator sent a ProvideSubscriberInfo with tag 9F 00 instead of 80, the firewall met an encoding it had never seen in forty years of TCAP traffic, could not extract the IMSI, and defaulted to permit. The HLR decoded the same bytes without complaint and returned her location. SS7 assumed a closed network of trusted carriers; BER assumed memory scarcity. Neither holds. But the encoding, with all its legal ambiguities, remains unchanged and unchangeable.", "The ammunition has been in the specification for forty years. The only defence is to build decoders as flexible as the encoding they parse, to validate semantics after decoding, to share what you find, and above all to fail closed when a decoder meets something it cannot handle. Thank you. I will take questions."];
+const SRC = document.getElementById('slideSource');
+const SLIDES = [...SRC.querySelectorAll('.slide')];
+const TOTAL = SLIDES.length;
+let idx = 0;
+let stageWin = null;
+let blanked = false;
+
+document.getElementById('postot').textContent = TOTAL;
+document.getElementById('seek').max = TOTAL-1;
+
+/* ---------- build a static, non-animated clone of a slide into a scaler ---------- */
+function renderInto(scalerEl, slideIndex, boxW){
+  scalerEl.innerHTML='';
+  const wrap=document.createElement('div');
+  wrap.className='stage-root';
+  const stage=document.createElement('div');
+  stage.className='deck-stage static';
+  const clone=SLIDES[slideIndex].cloneNode(true);
+  clone.classList.add('is-active');
+  stage.appendChild(clone);
+  wrap.appendChild(stage);
+  scalerEl.appendChild(wrap);
+  // scale 1920 canvas down to the box width
+  const s = boxW/1920;
+  scalerEl.style.transform='scale('+s+')';
+}
+/* thumbnails */
+const rail=document.getElementById('rail');
+function buildRail(){
+  SLIDES.forEach((sl,i)=>{
+    const label=sl.getAttribute('data-label')||('Slide '+(i+1));
+    const act=sl.getAttribute('data-act')||'';
+    const t=document.createElement('div');
+    t.className='thumb';t.dataset.i=i;
+    t.innerHTML='<div class="frame"><div class="scaler"></div></div>'+
+      '<div class="meta"><span><span class="num">'+String(i+1).padStart(2,"0")+'</span> '+
+      escapeHtml(label)+'</span><span class="act">'+escapeHtml(act)+'</span></div>';
+    rail.appendChild(t);
+    // render at rail width (~272px inner)
+    const scaler=t.querySelector('.scaler');
+    renderInto(scaler,i,272);
+    t.addEventListener('click',()=>go(i));
+  });
+}
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* live previews sized on demand */
+function sizePreviews(){
+  const cur=document.getElementById('pvCur');
+  const nxt=document.getElementById('pvNext');
+  const cw=cur.parentElement.clientWidth;
+  const nw=nxt.parentElement.clientWidth;
+  renderInto(cur,idx,cw);
+  const ni=Math.min(idx+1,TOTAL-1);
+  renderInto(nxt,ni,nw);
+}
+
+/* ---------- navigation ---------- */
+function go(i){
+  i=Math.max(0,Math.min(TOTAL-1,i));
+  idx=i;
+  // highlight thumb
+  [...rail.children].forEach((t,n)=>t.classList.toggle('active',n===i));
+  const at=rail.children[i];
+  if(at) at.scrollIntoView({block:'nearest',behavior:'smooth'});
+  // labels
+  const label=SLIDES[i].getAttribute('data-label')||'';
+  const ni=Math.min(i+1,TOTAL-1);
+  const nlabel=(i<TOTAL-1)?(SLIDES[ni].getAttribute('data-label')||''):'— end —';
+  document.getElementById('curlabel').textContent=label;
+  document.getElementById('nextlabel').textContent=nlabel;
+  document.getElementById('posnow').textContent=i+1;
+  document.getElementById('seek').value=i;
+  // notes
+  document.getElementById('ntext').innerHTML=escapeHtml(NOTES[i]||'').replace(/\n/g,'<br>');
+  document.getElementById('notes').scrollTop=0;
+  sizePreviews();
+  // drive stage
+  if(stageWin && !stageWin.closed){ stageWin.postMessage({type:'goto',index:i},'*'); }
+}
+function next(){ if(!blanked) go(idx+1); }
+function prev(){ if(!blanked) go(idx-1); }
+
+/* ---------- stage window ---------- */
+function openStage(){
+  const w=Math.min(1280,screen.availWidth-40), h=Math.round(w*9/16)+40;
+  stageWin=window.open('','deckStage','width='+w+',height='+h+',menubar=no,toolbar=no,location=no');
+  if(!stageWin){ alert('Pop-up blocked. Please allow pop-ups for this page, then click again.'); return; }
+  stageWin.document.open();
+  stageWin.document.write(STAGE_DOC);
+  stageWin.document.close();
+  document.getElementById('splash').classList.add('hide');
+  markLive(true);
+  // push current slide once it signals ready (also after a short delay as fallback)
+  setTimeout(()=>{ if(stageWin&&!stageWin.closed) stageWin.postMessage({type:'goto',index:idx},'*'); },350);
+  const poll=setInterval(()=>{
+    if(!stageWin||stageWin.closed){ markLive(false); clearInterval(poll); }
+  },800);
+}
+function markLive(on){
+  document.getElementById('livedot').classList.toggle('live',on);
+  document.getElementById('livetxt').textContent=on?'stage live':'stage closed';
+}
+window.addEventListener('message',e=>{
+  const d=e.data||{};
+  if(d.type==='stage-ready'){ if(stageWin&&!stageWin.closed)stageWin.postMessage({type:'goto',index:idx},'*'); }
+  if(d.type==='stage-moved'){ // stage advanced via its own keys → mirror here
+    if(d.index!==idx) go(d.index);
+  }
+});
+
+/* blank toggle (B) */
+function toggleBlank(){
+  blanked=!blanked;
+  if(stageWin&&!stageWin.closed){
+    stageWin.postMessage({type:'goto',index: blanked? -1 : idx},'*');
+    // -1 clamps to slide 0; instead send a real blank by toggling body
+    stageWin.postMessage({type:'blank',on:blanked},'*');
+  }
+  document.body.style.outline = blanked ? '3px solid var(--ac-red)' : '';
+}
+
+/* ---------- timer ---------- */
+let tsec=0,tint=null;
+function fmt(s){const m=Math.floor(s/60),ss=s%60;return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');}
+function tick(){tsec++;const el=document.getElementById('timer');el.textContent=fmt(tsec);
+  el.classList.toggle('warn',tsec>=1500&&tsec<1800);el.classList.toggle('over',tsec>=1800);}
+document.getElementById('timerToggle').addEventListener('click',e=>{
+  if(tint){clearInterval(tint);tint=null;e.target.textContent='Start';}
+  else{tint=setInterval(tick,1000);e.target.textContent='Pause';}
+});
+document.getElementById('timerReset').addEventListener('click',()=>{
+  tsec=0;document.getElementById('timer').textContent='00:00';
+  document.getElementById('timer').classList.remove('warn','over');
+});
+
+/* notes size */
+let nscale=1.4;
+function applyNScale(){document.documentElement.style.setProperty('--nscale',nscale);}
+document.getElementById('notesBig').addEventListener('click',()=>{nscale=Math.min(2.4,nscale+0.15);applyNScale();});
+document.getElementById('notesSmall').addEventListener('click',()=>{nscale=Math.max(0.9,nscale-0.15);applyNScale();});
+applyNScale();
+
+/* buttons */
+document.getElementById('openStage').addEventListener('click',openStage);
+document.getElementById('openStage2').addEventListener('click',openStage);
+document.getElementById('prevBtn').addEventListener('click',prev);
+document.getElementById('nextBtn').addEventListener('click',next);
+document.getElementById('seek').addEventListener('input',e=>go(+e.target.value));
+
+/* keyboard */
+window.addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(TOTAL-1);}
+  else if(e.key.toLowerCase()==='b'){toggleBlank();}
+  else if(e.key.toLowerCase()==='o'){openStage();}
+});
+
+/* resize handling for previews */
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(sizePreviews,120);});
+
+/* init */
+buildRail();
+go(0);
+</script>
+</body></html>
